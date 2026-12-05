@@ -26,6 +26,14 @@ while the major version is 0 the API may still move.
   organization, and fetches nothing new there. Needs a metis server with
   `/api/v1/platform/organizations`.
 
+- **Working in an organization as the platform team.** A team member belongs
+  to no organization it did not join. `AssignToOrganization` lets them into
+  one with a role, a reason and an end (7 days unless chosen, at most 90);
+  `EndAssignment` ends it early; `ListMyAssignments` lists the open ones.
+  `ListOrganizationAssignments` (the team) and `ListPlatformAccess` (the
+  organization's administrators) read who was let in. Needs a metis server
+  with `/api/v1/platform/assignments`.
+
 - **A process's scheduled starts.** `GetStartSchedule` says whether a process
   starts on a schedule, when its next run is due, whether the schedule is
   paused, and the last failure if a scheduled start is failing.
