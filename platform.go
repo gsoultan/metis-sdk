@@ -3,6 +3,7 @@ package metis
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"time"
@@ -174,6 +175,82 @@ func (c *Client) ReactivateOrganization(ctx context.Context, organizationID stri
 		return errors.New("metis: ReactivateOrganization needs an organization ID")
 	}
 	return c.do(ctx, http.MethodPost, "/api/v1/platform/organizations/"+url.PathEscape(organizationID)+"/reactivate", nil, nil)
+}
+
+// OrganizationAdministrator is who the platform team makes an organization's
+// administrator: an account that exists, by AccountID, or a new one made in
+// the organization with Username and Password. Never both.
+type OrganizationAdministrator struct {
+	AccountID   string `json:"account_id,omitempty"`
+	Username    string `json:"username,omitempty"`
+	DisplayName string `json:"display_name,omitempty"`
+	Email       string `json:"email,omitempty"`
+	Password    string `json:"password,omitempty"`
+}
+
+func (a OrganizationAdministrator) check(call string) error {
+	switch {
+	case a.AccountID != "" && (a.Username != "" || a.Password != "" || a.DisplayName != "" || a.Email != ""):
+		return fmt.Errorf("metis: %s names an account that exists or describes a new one, not both", call)
+	case a.AccountID == "" && (a.Username == "" || a.Password == ""):
+		return fmt.Errorf("metis: %s needs an account ID, or a username and a password", call)
+	}
+	return nil
+}
+
+// CreatePlatformOrganization creates an organization with its first
+// administrator, returning the organization and the administrator's account
+// id. The caller does not join it. For the team.
+func (c *Client) CreatePlatformOrganization(ctx context.Context, name, description string,
+	admin OrganizationAdministrator) (PlatformOrganization, string, error) {
+	if name == "" {
+		return PlatformOrganization{}, "", errors.New("metis: CreatePlatformOrganization needs a name")
+	}
+	if err := admin.check("CreatePlatformOrganization"); err != nil {
+		return PlatformOrganization{}, "", err
+	}
+	var out struct {
+		Organization    PlatformOrganization `json:"organization"`
+		AdministratorID string               `json:"administrator_id"`
+	}
+	err := c.do(ctx, http.MethodPost, "/api/v1/platform/organizations", map[string]any{
+		"name": name, "description": description, "administrator": admin,
+	}, &out)
+	return out.Organization, out.AdministratorID, err
+}
+
+// AddOrganizationAdministrator makes an account an administrator of the
+// organization without the caller joining it: a new account is made in it,
+// one elsewhere joins it, and a member gains the role beside its own. Its
+// other administrators are told. Returns the account id. For the team.
+func (c *Client) AddOrganizationAdministrator(ctx context.Context, organizationID string,
+	admin OrganizationAdministrator) (string, error) {
+	if organizationID == "" {
+		return "", errors.New("metis: AddOrganizationAdministrator needs an organization ID")
+	}
+	if err := admin.check("AddOrganizationAdministrator"); err != nil {
+		return "", err
+	}
+	var out struct {
+		AccountID string `json:"account_id"`
+	}
+	err := c.do(ctx, http.MethodPost,
+		"/api/v1/platform/organizations/"+url.PathEscape(organizationID)+"/administrators", admin, &out)
+	return out.AccountID, err
+}
+
+// DeletePlatformOrganization deletes a suspended organization that has no
+// project left, with its memberships and groups. confirmName must be its name
+// exactly, as the person deleting it typed it. For the team.
+func (c *Client) DeletePlatformOrganization(ctx context.Context, organizationID, confirmName string) error {
+	if organizationID == "" {
+		return errors.New("metis: DeletePlatformOrganization needs an organization ID")
+	}
+	if confirmName == "" {
+		return errors.New("metis: DeletePlatformOrganization needs the organization's name, typed")
+	}
+	return c.do(ctx, http.MethodDelete, "/api/v1/platform/organizations/"+url.PathEscape(organizationID),
+		map[string]string{"confirm_name": confirmName}, nil)
 }
 
 // The usual and the longest time a platform team member is assigned to an
