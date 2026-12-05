@@ -291,3 +291,24 @@ func TestRunningOrganizationsChecksWhatItSends(t *testing.T) {
 		}
 	}
 }
+
+func TestPlatformOverview(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("GET /api/v1/platform/overview", 200, `{"at":"2026-12-05T09:00:00Z",`+
+		`"servers":[{"id":"m1","name":"web-1","role":"all","last_seen_at":"2026-12-05T08:59:50Z"}],`+
+		`"databases":[{"name":"main","size_bytes":1048576,"connections":12,"max_connections":100}],`+
+		`"jobs":{"waiting":3,"oldest_waiting_since":"2026-12-05T08:58:00Z","running":1},`+
+		`"organizations":[{"id":"o1","name":"Acme","members":4,"administrators":1,"projects":2,"running_processes":7,"waiting_tasks":5}]}`)
+
+	got, err := client.PlatformOverview(t.Context())
+	if err != nil {
+		t.Fatalf("overview: %v", err)
+	}
+	if len(got.Servers) != 1 || got.Servers[0].Name != "web-1" || got.Databases[0].SizeBytes != 1<<20 ||
+		got.Jobs.Waiting != 3 || got.Jobs.OldestWaitingSince == nil || got.Organizations[0].RunningProcesses != 7 {
+		t.Errorf("got %+v", got)
+	}
+	if last := f.last(); last.Method != http.MethodGet {
+		t.Errorf("sent %s, want GET", last.Method)
+	}
+}

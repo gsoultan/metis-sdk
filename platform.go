@@ -330,3 +330,64 @@ func (c *Client) assignments(ctx context.Context, path string) ([]PlatformAssign
 	err := c.do(ctx, http.MethodGet, path, nil, &out)
 	return out.Assignments, err
 }
+
+// PlatformOverview is what the platform team's landing page shows, as it
+// stood at At.
+type PlatformOverview struct {
+	At            time.Time                   `json:"at"`
+	Servers       []PlatformServer            `json:"servers"`
+	Databases     []PlatformDatabase          `json:"databases"`
+	Jobs          PlatformJobs                `json:"jobs"`
+	Organizations []PlatformOrganizationUsage `json:"organizations"`
+}
+
+// PlatformServer is one machine that reported in.
+type PlatformServer struct {
+	ID         string    `json:"id"`
+	Name       string    `json:"name"`
+	Address    string    `json:"address,omitempty"`
+	Role       string    `json:"role"`
+	Version    string    `json:"version,omitempty"`
+	StartedAt  time.Time `json:"started_at"`
+	LastSeenAt time.Time `json:"last_seen_at"`
+}
+
+// PlatformDatabase is the main database ("main") or an environment's (its
+// id), as PostgreSQL reported it. Error says why one could not be read.
+type PlatformDatabase struct {
+	Name           string `json:"name"`
+	SizeBytes      int64  `json:"size_bytes"`
+	Connections    int64  `json:"connections"`
+	MaxConnections int64  `json:"max_connections"`
+	PoolInUse      int32  `json:"pool_in_use"`
+	PoolSize       int32  `json:"pool_size"`
+	Error          string `json:"error,omitempty"`
+}
+
+// PlatformJobs is the background work in the main database.
+type PlatformJobs struct {
+	Waiting            int64      `json:"waiting"`
+	OldestWaitingSince *time.Time `json:"oldest_waiting_since,omitempty"`
+	Running            int64      `json:"running"`
+	Failed             int64      `json:"failed"`
+}
+
+// PlatformOrganizationUsage is one organization's share of the installation.
+type PlatformOrganizationUsage struct {
+	ID               string `json:"id"`
+	Name             string `json:"name"`
+	Suspended        bool   `json:"suspended,omitempty"`
+	Members          int64  `json:"members"`
+	Administrators   int64  `json:"administrators"`
+	Projects         int64  `json:"projects"`
+	RunningProcesses int64  `json:"running_processes"`
+	WaitingTasks     int64  `json:"waiting_tasks"`
+}
+
+// PlatformOverview reads the platform team's landing page: the servers, the
+// databases, the background work and each organization's use. For the team.
+func (c *Client) PlatformOverview(ctx context.Context) (PlatformOverview, error) {
+	var out PlatformOverview
+	err := c.do(ctx, http.MethodGet, "/api/v1/platform/overview", nil, &out)
+	return out, err
+}
