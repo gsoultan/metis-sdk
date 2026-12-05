@@ -208,3 +208,18 @@ func TestTheAssignmentCallsNeedWhatTheyName(t *testing.T) {
 		}
 	}
 }
+
+func TestCreateSuperAdmin(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("POST /api/v1/platform/team/accounts", 200, `{"account_id":"a9"}`)
+	id, err := client.CreateSuperAdmin(t.Context(), NewSuperAdmin{Username: "rina", Password: "a long password"})
+	if err != nil || id != "a9" {
+		t.Fatalf("create: %q, %v", id, err)
+	}
+	if body := f.last().Body; body["username"] != "rina" || body["password"] != "a long password" {
+		t.Errorf("body = %v", body)
+	}
+	if _, err := client.CreateSuperAdmin(t.Context(), NewSuperAdmin{Username: "rina"}); err == nil {
+		t.Error("an account with no password was sent")
+	}
+}

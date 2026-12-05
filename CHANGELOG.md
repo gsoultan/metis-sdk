@@ -34,6 +34,11 @@ while the major version is 0 the API may still move.
   organization's administrators) read who was let in. Needs a metis server
   with `/api/v1/platform/assignments`.
 
+- **Global.** `CreateSuperAdmin` creates an account in no organization and
+  makes it a super administrator: it reaches every platform page with no
+  organization and no role. Needs a metis server with
+  `/api/v1/platform/team/accounts`.
+
 - **A process's scheduled starts.** `GetStartSchedule` says whether a process
   starts on a schedule, when its next run is due, whether the schedule is
   paused, and the last failure if a scheduled start is failing.
