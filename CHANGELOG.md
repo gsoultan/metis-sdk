@@ -8,6 +8,16 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **The platform team.** A metis installation is run, above every
+  organization, by its owner and the super administrators the owner adds.
+  `PlatformStanding` says what the signed-in account is on the platform;
+  `ListPlatformTeam` lists the team, the owner first. The owner adds and
+  removes super administrators with `AddSuperAdmin` and `RemoveSuperAdmin`,
+  and hands the ownership on with `OfferPlatformOwnership`, which the super
+  administrator takes up with `AcceptPlatformOwnership`;
+  `WithdrawPlatformOwnershipOffer` withdraws the offer. Needs a metis server
+  with `/api/v1/platform/team`.
+
 - **A process's scheduled starts.** `GetStartSchedule` says whether a process
   starts on a schedule, when its next run is due, whether the schedule is
   paused, and the last failure if a scheduled start is failing.
