@@ -102,3 +102,52 @@ func (c *Client) WithdrawPlatformOwnershipOffer(ctx context.Context) error {
 func (c *Client) AcceptPlatformOwnership(ctx context.Context) error {
 	return c.do(ctx, http.MethodPost, "/api/v1/platform/ownership/accept", nil, nil)
 }
+
+// PlatformOrganization is an organization as the platform team sees it.
+type PlatformOrganization struct {
+	ID          string    `json:"id"`
+	Name        string    `json:"name"`
+	Description string    `json:"description,omitempty"`
+	CreatedAt   time.Time `json:"created_at"`
+	// SuspendedAt is set while the organization is suspended.
+	SuspendedAt      *time.Time `json:"suspended_at,omitempty"`
+	SuspendedBy      string     `json:"suspended_by,omitempty"`
+	SuspensionReason string     `json:"suspension_reason,omitempty"`
+}
+
+// Suspended reports whether the platform team suspended the organization.
+func (o PlatformOrganization) Suspended() bool { return o.SuspendedAt != nil }
+
+// ListPlatformOrganizations lists every organization on the installation,
+// suspended or not. For the team.
+func (c *Client) ListPlatformOrganizations(ctx context.Context) ([]PlatformOrganization, error) {
+	var out struct {
+		Organizations []PlatformOrganization `json:"organizations"`
+	}
+	err := c.do(ctx, http.MethodGet, "/api/v1/platform/organizations", nil, &out)
+	return out.Organizations, err
+}
+
+// SuspendOrganization closes an organization and pauses its processes until
+// it is reactivated: nobody works in it, its due work waits, and its external
+// tasks are not offered. A worker can still finish a task it already holds.
+// The reason is required, at most 1024 characters. For the team.
+func (c *Client) SuspendOrganization(ctx context.Context, organizationID, reason string) error {
+	if organizationID == "" {
+		return errors.New("metis: SuspendOrganization needs an organization ID")
+	}
+	if reason == "" {
+		return errors.New("metis: SuspendOrganization needs a reason")
+	}
+	return c.do(ctx, http.MethodPost, "/api/v1/platform/organizations/"+url.PathEscape(organizationID)+"/suspend",
+		map[string]string{"reason": reason}, nil)
+}
+
+// ReactivateOrganization opens a suspended organization again; what waited
+// runs. For the team.
+func (c *Client) ReactivateOrganization(ctx context.Context, organizationID string) error {
+	if organizationID == "" {
+		return errors.New("metis: ReactivateOrganization needs an organization ID")
+	}
+	return c.do(ctx, http.MethodPost, "/api/v1/platform/organizations/"+url.PathEscape(organizationID)+"/reactivate", nil, nil)
+}

@@ -18,6 +18,14 @@ while the major version is 0 the API may still move.
   `WithdrawPlatformOwnershipOffer` withdraws the offer. Needs a metis server
   with `/api/v1/platform/team`.
 
+- **Suspending an organization.** `ListPlatformOrganizations` lists every
+  organization as the platform team sees it, with `Suspended()` and who
+  suspended it and why. `SuspendOrganization` closes one, with a reason, and
+  pauses its processes; `ReactivateOrganization` opens it again and what
+  waited runs. A worker can still finish a task it holds in a suspended
+  organization, and fetches nothing new there. Needs a metis server with
+  `/api/v1/platform/organizations`.
+
 - **A process's scheduled starts.** `GetStartSchedule` says whether a process
   starts on a schedule, when its next run is due, whether the schedule is
   paused, and the last failure if a scheduled start is failing.
