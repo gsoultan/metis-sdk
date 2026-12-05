@@ -26,6 +26,15 @@ while the major version is 0 the API may still move.
   organization, and fetches nothing new there. Needs a metis server with
   `/api/v1/platform/organizations`.
 
+- **Running organizations from Global.** `CreatePlatformOrganization` makes
+  an organization with its first administrator, an account that exists or a
+  new one (`OrganizationAdministrator`); the caller does not join it.
+  `AddOrganizationAdministrator` makes an account an administrator of any
+  organization, and its other administrators are told.
+  `DeletePlatformOrganization` deletes a suspended organization that has no
+  project left, given its name as typed. Needs a metis server with
+  `/api/v1/platform/organizations/{id}/administrators`.
+
 - **Working in an organization as the platform team.** A team member belongs
   to no organization it did not join. `AssignToOrganization` lets them into
   one with a role, a reason and an end (7 days unless chosen, at most 90);
