@@ -72,6 +72,30 @@ func (c *Client) AddSuperAdmin(ctx context.Context, accountID string) error {
 	return c.do(ctx, http.MethodPost, "/api/v1/platform/team", map[string]string{"account_id": accountID}, nil)
 }
 
+// NewSuperAdmin is an account the owner creates straight onto the platform
+// team, in no organization: its home is Global.
+type NewSuperAdmin struct {
+	Username    string `json:"username"`
+	DisplayName string `json:"display_name,omitempty"`
+	Email       string `json:"email,omitempty"`
+	Password    string `json:"password"`
+}
+
+// CreateSuperAdmin creates an account that belongs to no organization and
+// makes it a super administrator, returning its id. It reaches every platform
+// page and works in an organization only while assigned to it
+// ([Client.AssignToOrganization]). The owner's alone.
+func (c *Client) CreateSuperAdmin(ctx context.Context, account NewSuperAdmin) (string, error) {
+	if account.Username == "" || account.Password == "" {
+		return "", errors.New("metis: CreateSuperAdmin needs a username and a password")
+	}
+	var out struct {
+		AccountID string `json:"account_id"`
+	}
+	err := c.do(ctx, http.MethodPost, "/api/v1/platform/team/accounts", account, &out)
+	return out.AccountID, err
+}
+
 // RemoveSuperAdmin takes a super administrator off the platform team. The
 // owner's alone; the owner leaves only by handing the ownership on.
 func (c *Client) RemoveSuperAdmin(ctx context.Context, accountID string) error {
