@@ -3,6 +3,7 @@ package metis
 import (
 	"net/http"
 	"testing"
+	"time"
 )
 
 func TestPlatformStandingReadsTheSignedInAccount(t *testing.T) {
@@ -135,6 +136,72 @@ func TestSuspendingNeedsAnOrganizationAndAReason(t *testing.T) {
 		"no organization": client.SuspendOrganization(t.Context(), "", "why"),
 		"no reason":       client.SuspendOrganization(t.Context(), "o1", ""),
 		"reactivate":      client.ReactivateOrganization(t.Context(), ""),
+	} {
+		if err == nil {
+			t.Errorf("%s was sent", name)
+		}
+	}
+}
+
+func TestAssignToOrganization(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("POST /api/v1/platform/organizations/o 1/assignment", 200,
+		`{"id":"a1","organization_id":"o 1","role":"ADMIN","reason":"ticket 42",`+
+			`"assigned_at":"2026-12-05T09:00:00Z","expires_at":"2026-12-12T09:00:00Z"}`)
+
+	made, err := client.AssignToOrganization(t.Context(), "o 1", "ADMIN", "ticket 42", 0)
+	if err != nil {
+		t.Fatalf("assign: %v", err)
+	}
+	if made.Role != "ADMIN" || made.ExpiresAt.Sub(made.AssignedAt) != 7*24*time.Hour {
+		t.Errorf("got %+v, want an ADMIN assignment of seven days", made)
+	}
+	last := f.last()
+	if last.Body["role"] != "ADMIN" || last.Body["reason"] != "ticket 42" {
+		t.Errorf("body = %v, want the role and the reason", last.Body)
+	}
+	if _, sent := last.Body["days"]; sent {
+		t.Errorf("body = %v, want no days for the usual length", last.Body)
+	}
+
+	if _, err := client.AssignToOrganization(t.Context(), "o 1", "OPERATOR", "audit", 30); err != nil {
+		t.Fatalf("assign for 30 days: %v", err)
+	}
+	if days, ok := f.last().Body["days"].(float64); !ok || days != 30 {
+		t.Errorf("body = %v, want 30 days", f.last().Body)
+	}
+}
+
+func TestTheAssignmentCalls(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("DELETE /api/v1/platform/organizations/o 1/assignment", 200, `{}`)
+	f.respond("GET /api/v1/platform/assignments", 200, `{"assignments":[{"id":"a1","organization_name":"Beta"}]}`)
+	f.respond("GET /api/v1/platform/organizations/o 1/assignments", 200,
+		`{"assignments":[{"id":"a2","username":"rina","ended_at":"2026-12-05T10:00:00Z"}]}`)
+	f.respond("GET /api/v1/organizations/platform-access", 200, `{"assignments":[{"id":"a3"}]}`)
+
+	if err := client.EndAssignment(t.Context(), "o 1"); err != nil {
+		t.Fatalf("end: %v", err)
+	}
+	if mine, err := client.ListMyAssignments(t.Context()); err != nil || len(mine) != 1 || mine[0].OrganizationName != "Beta" {
+		t.Errorf("mine = %+v, %v", mine, err)
+	}
+	if record, err := client.ListOrganizationAssignments(t.Context(), "o 1"); err != nil || len(record) != 1 || record[0].EndedAt == nil {
+		t.Errorf("record = %+v, %v", record, err)
+	}
+	if seen, err := client.ListPlatformAccess(t.Context()); err != nil || len(seen) != 1 {
+		t.Errorf("access = %+v, %v", seen, err)
+	}
+}
+
+func TestTheAssignmentCallsNeedWhatTheyName(t *testing.T) {
+	_, client := newFakeServer(t)
+	_, noReason := client.AssignToOrganization(t.Context(), "o1", "ADMIN", "", 0)
+	_, noRole := client.AssignToOrganization(t.Context(), "o1", "", "why", 0)
+	_, noRecord := client.ListOrganizationAssignments(t.Context(), "")
+	for name, err := range map[string]error{
+		"no reason": noReason, "no role": noRole, "no organization to end": client.EndAssignment(t.Context(), ""),
+		"no organization to list": noRecord,
 	} {
 		if err == nil {
 			t.Errorf("%s was sent", name)
