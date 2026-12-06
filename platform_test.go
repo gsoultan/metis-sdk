@@ -92,3 +92,52 @@ func TestThePlatformTeamCallsNeedAnAccount(t *testing.T) {
 		}
 	}
 }
+
+func TestListPlatformOrganizations(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("GET /api/v1/platform/organizations", 200,
+		`{"organizations":[{"id":"o1","name":"Acme","created_at":"2026-12-01T09:00:00Z"},`+
+			`{"id":"o2","name":"Beta","created_at":"2026-12-01T09:00:00Z","suspended_at":"2026-12-04T09:00:00Z",`+
+			`"suspended_by":"rina","suspension_reason":"unpaid invoices"}]}`)
+
+	orgs, err := client.ListPlatformOrganizations(t.Context())
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	if len(orgs) != 2 || orgs[0].Suspended() || !orgs[1].Suspended() || orgs[1].SuspensionReason != "unpaid invoices" {
+		t.Errorf("got %+v, want Acme open and Beta suspended", orgs)
+	}
+}
+
+func TestSuspendAndReactivateAnOrganization(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("POST /api/v1/platform/organizations/o 1/suspend", 200, `{}`)
+	f.respond("POST /api/v1/platform/organizations/o 1/reactivate", 200, `{}`)
+
+	if err := client.SuspendOrganization(t.Context(), "o 1", "unpaid invoices"); err != nil {
+		t.Fatalf("suspend: %v", err)
+	}
+	if last := f.last(); last.Method != http.MethodPost || last.Path != "/api/v1/platform/organizations/o 1/suspend" ||
+		last.Body["reason"] != "unpaid invoices" {
+		t.Errorf("sent %s %s %v, want the suspension with its reason", last.Method, last.Path, last.Body)
+	}
+	if err := client.ReactivateOrganization(t.Context(), "o 1"); err != nil {
+		t.Fatalf("reactivate: %v", err)
+	}
+	if last := f.last(); last.Path != "/api/v1/platform/organizations/o 1/reactivate" {
+		t.Errorf("sent %s, want the reactivation", last.Path)
+	}
+}
+
+func TestSuspendingNeedsAnOrganizationAndAReason(t *testing.T) {
+	_, client := newFakeServer(t)
+	for name, err := range map[string]error{
+		"no organization": client.SuspendOrganization(t.Context(), "", "why"),
+		"no reason":       client.SuspendOrganization(t.Context(), "o1", ""),
+		"reactivate":      client.ReactivateOrganization(t.Context(), ""),
+	} {
+		if err == nil {
+			t.Errorf("%s was sent", name)
+		}
+	}
+}
