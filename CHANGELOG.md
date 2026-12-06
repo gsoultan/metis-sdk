@@ -6,6 +6,14 @@ while the major version is 0 the API may still move.
 
 ## [Unreleased]
 
+### Upgrading
+
+- **Script tasks need the engine to opt in.** From the engine release that
+  switches them off, deploying a definition with a script task that carries a
+  script fails unless the server sets `METIS_FEATURE_SCRIPT_TASKS=true`, and
+  `NodeScriptTask` says so. Rewrite such steps as FEEL mappings or a service
+  task, or ask the operator to turn the flag on.
+
 ### Added
 
 - **Grule rules import.** `ImportGruleRules` turns Grule rule files (`.grl` or
@@ -13,7 +21,11 @@ while the major version is 0 the API may still move.
   `GruleDeploy()` deploys a process that runs them. `GrulePreview()` reports on
   every rule and stores nothing; `Skipped()` lists the rules left out, with the
   reason. Needs an engine with `POST /api/v1/decisions/import/grule`.
-
+- **People under your own user ids.** `Participant.ExternalID`;
+  `ImportPeople` and `CheckPeopleImport` with a `PeopleSource` (an endpoint or
+  a database query, a field `Mapping`, and `MoveOpenTasks` for renames), and
+  `FindParticipantByExternalID`. On a project: `People().Import`,
+  `People().CheckImport` and `People().ByExternalID`.
 - **A process's scheduled starts.** `GetStartSchedule` says whether a process
   starts on a schedule, when its next run is due, whether the schedule is
   paused, and the last failure if a scheduled start is failing.
@@ -22,6 +34,15 @@ while the major version is 0 the API may still move.
   times that passed while paused. Also on `client.Project(id)` as
   `StartSchedule`, `PauseStartSchedule` and `ResumeStartSchedule`. Needs a
   metis server with `GET /api/v1/definitions/start-schedule`.
+
+### Changed
+
+- **A promotion is checked where it is cut.** `CutPromotion` is refused, as
+  `IsInvalid`, when a carried decision fails its own tests or a carried
+  process fails a saved simulation case on the server it is cut on. What
+  passed is on `Promotion.Checked` (`At`, `DecisionTests`, `SimulationCases`).
+  It is nil for a promotion cut by an engine before
+  [gsoultan/metis#266](https://github.com/gsoultan/metis/pull/266).
 
 ### Fixed
 
@@ -47,6 +68,11 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **Staging's live note.** `LiveNote` reads an environment's signed note that
+  a promotion went live there, and `AttachLiveNote` attaches it to the same
+  promotion staged in production, which can require it before going live.
+  `Promotion.LiveNote` shows an attached note. Needs an engine with
+  [gsoultan/metis#268](https://github.com/gsoultan/metis/pull/268).
 - **Signing in where the server asks for a code.** Against a Metis that
   requires staff to use an authenticator app, `Login` with a correct password
   answers a `*SecondFactorError` (it matches `ErrSecondFactorRequired`) and
