@@ -223,3 +223,71 @@ func TestCreateSuperAdmin(t *testing.T) {
 		t.Error("an account with no password was sent")
 	}
 }
+
+func TestCreatePlatformOrganization(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("POST /api/v1/platform/organizations", 200,
+		`{"organization":{"id":"o1","name":"Globex","created_at":"2026-12-05T09:00:00Z"},"administrator_id":"u1"}`)
+
+	org, admin, err := client.CreatePlatformOrganization(t.Context(), "Globex", "second tenant",
+		OrganizationAdministrator{Username: "gina", Password: "secret-secret"})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if org.ID != "o1" || org.Name != "Globex" || admin != "u1" {
+		t.Errorf("got %+v and %q, want Globex and its administrator", org, admin)
+	}
+	last := f.last()
+	sent, ok := last.Body["administrator"].(map[string]any)
+	if last.Body["name"] != "Globex" || !ok || sent["username"] != "gina" || sent["password"] != "secret-secret" {
+		t.Errorf("body = %v, want the name and the new administrator", last.Body)
+	}
+	if _, named := sent["account_id"]; named {
+		t.Errorf("body = %v, want no account id for a new administrator", last.Body)
+	}
+}
+
+func TestAddOrganizationAdministrator(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("POST /api/v1/platform/organizations/o 1/administrators", 200, `{"account_id":"u7"}`)
+
+	id, err := client.AddOrganizationAdministrator(t.Context(), "o 1", OrganizationAdministrator{AccountID: "u7"})
+	if err != nil {
+		t.Fatalf("add: %v", err)
+	}
+	if last := f.last(); id != "u7" || last.Body["account_id"] != "u7" || len(last.Body) != 1 {
+		t.Errorf("got %q, sent %v, want the account named alone", id, last.Body)
+	}
+}
+
+func TestDeletePlatformOrganization(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("DELETE /api/v1/platform/organizations/o 1", 200, `{}`)
+
+	if err := client.DeletePlatformOrganization(t.Context(), "o 1", "Globex"); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	if last := f.last(); last.Method != http.MethodDelete || last.Body["confirm_name"] != "Globex" {
+		t.Errorf("sent %s %v, want the delete with the typed name", last.Method, last.Body)
+	}
+}
+
+func TestRunningOrganizationsChecksWhatItSends(t *testing.T) {
+	_, client := newFakeServer(t)
+	_, _, noName := client.CreatePlatformOrganization(t.Context(), "", "", OrganizationAdministrator{AccountID: "u1"})
+	_, _, both := client.CreatePlatformOrganization(t.Context(), "X", "", OrganizationAdministrator{AccountID: "u1", Username: "x"})
+	_, noPassword := client.AddOrganizationAdministrator(t.Context(), "o1", OrganizationAdministrator{Username: "x"})
+	_, noOrg := client.AddOrganizationAdministrator(t.Context(), "", OrganizationAdministrator{AccountID: "u1"})
+	for name, err := range map[string]error{
+		"no name":         noName,
+		"both kinds":      both,
+		"no password":     noPassword,
+		"no organization": noOrg,
+		"no typed name":   client.DeletePlatformOrganization(t.Context(), "o1", ""),
+		"delete nothing":  client.DeletePlatformOrganization(t.Context(), "", "X"),
+	} {
+		if err == nil {
+			t.Errorf("%s was sent", name)
+		}
+	}
+}
