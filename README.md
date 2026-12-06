@@ -1245,6 +1245,7 @@ corrected in those releases.
 | Suspending an organization: `ListPlatformOrganizations`, `SuspendOrganization`, `ReactivateOrganization` | No such route: `IsNotFound`. |
 | Platform assignments: `AssignToOrganization`, `EndAssignment`, `ListMyAssignments`, `ListOrganizationAssignments`, `ListPlatformAccess` | No such route: `IsNotFound`. |
 | Running organizations from Global: `CreatePlatformOrganization`, `AddOrganizationAdministrator`, `DeletePlatformOrganization` | No such route: `IsNotFound`. |
+| The platform overview: `PlatformOverview` | No such route: `IsNotFound`. |
 | A super administrator in Global: `CreateSuperAdmin` | No such route: `IsNotFound`. |
 
 Going the other way, a v0.5.0 server asks two things of code written for an

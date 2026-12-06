@@ -26,6 +26,12 @@ while the major version is 0 the API may still move.
   organization, and fetches nothing new there. Needs a metis server with
   `/api/v1/platform/organizations`.
 
+- **The platform overview.** `PlatformOverview` reads the platform team's
+  landing page: the servers that reported in, each database's size and
+  connections, the background jobs waiting and running, and each
+  organization's members, administrators, projects, running processes and
+  waiting tasks. Needs a metis server with `/api/v1/platform/overview`.
+
 - **Running organizations from Global.** `CreatePlatformOrganization` makes
   an organization with its first administrator, an account that exists or a
   new one (`OrganizationAdministrator`); the caller does not join it.
