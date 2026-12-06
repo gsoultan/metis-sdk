@@ -151,3 +151,81 @@ func (c *Client) ReactivateOrganization(ctx context.Context, organizationID stri
 	}
 	return c.do(ctx, http.MethodPost, "/api/v1/platform/organizations/"+url.PathEscape(organizationID)+"/reactivate", nil, nil)
 }
+
+// The usual and the longest time a platform team member is assigned to an
+// organization.
+const (
+	PlatformAssignmentDefaultDays = 7
+	PlatformAssignmentMaxDays     = 90
+)
+
+// PlatformAssignment lets a platform team member into one organization, with
+// one role, until it expires or is ended.
+type PlatformAssignment struct {
+	ID               string     `json:"id"`
+	AccountID        string     `json:"account_id"`
+	Username         string     `json:"username,omitempty"`
+	OrganizationID   string     `json:"organization_id"`
+	OrganizationName string     `json:"organization_name,omitempty"`
+	Role             string     `json:"role"`
+	Reason           string     `json:"reason"`
+	AssignedAt       time.Time  `json:"assigned_at"`
+	ExpiresAt        time.Time  `json:"expires_at"`
+	EndedAt          *time.Time `json:"ended_at,omitempty"`
+}
+
+// AssignToOrganization lets the signed-in team member into an organization
+// with one built-in role, for days days (0 is the usual
+// [PlatformAssignmentDefaultDays], at most [PlatformAssignmentMaxDays]). The
+// reason is required: the organization's administrators are told it. While
+// it is open, choose the organization with [Client.SetOrganization] or the
+// X-Organization-ID header as any other. For the team.
+func (c *Client) AssignToOrganization(ctx context.Context, organizationID, role, reason string, days int) (PlatformAssignment, error) {
+	var out PlatformAssignment
+	if organizationID == "" || role == "" || reason == "" {
+		return out, errors.New("metis: AssignToOrganization needs an organization ID, a role and a reason")
+	}
+	body := map[string]any{"role": role, "reason": reason}
+	if days != 0 {
+		body["days"] = days
+	}
+	err := c.do(ctx, http.MethodPost, "/api/v1/platform/organizations/"+url.PathEscape(organizationID)+"/assignment", body, &out)
+	return out, err
+}
+
+// EndAssignment ends the signed-in account's assignment to an organization
+// before its time.
+func (c *Client) EndAssignment(ctx context.Context, organizationID string) error {
+	if organizationID == "" {
+		return errors.New("metis: EndAssignment needs an organization ID")
+	}
+	return c.do(ctx, http.MethodDelete, "/api/v1/platform/organizations/"+url.PathEscape(organizationID)+"/assignment", nil, nil)
+}
+
+// ListMyAssignments is the signed-in team member's open assignments.
+func (c *Client) ListMyAssignments(ctx context.Context) ([]PlatformAssignment, error) {
+	return c.assignments(ctx, "/api/v1/platform/assignments")
+}
+
+// ListOrganizationAssignments is who of the team was let into an
+// organization, ended or not, newest first. For the team.
+func (c *Client) ListOrganizationAssignments(ctx context.Context, organizationID string) ([]PlatformAssignment, error) {
+	if organizationID == "" {
+		return nil, errors.New("metis: ListOrganizationAssignments needs an organization ID")
+	}
+	return c.assignments(ctx, "/api/v1/platform/organizations/"+url.PathEscape(organizationID)+"/assignments")
+}
+
+// ListPlatformAccess is who of the platform team was let into the
+// organization the client is for. For its administrators.
+func (c *Client) ListPlatformAccess(ctx context.Context) ([]PlatformAssignment, error) {
+	return c.assignments(ctx, "/api/v1/organizations/platform-access")
+}
+
+func (c *Client) assignments(ctx context.Context, path string) ([]PlatformAssignment, error) {
+	var out struct {
+		Assignments []PlatformAssignment `json:"assignments"`
+	}
+	err := c.do(ctx, http.MethodGet, path, nil, &out)
+	return out.Assignments, err
+}
