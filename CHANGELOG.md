@@ -34,6 +34,34 @@ while the major version is 0 the API may still move.
   organization, and fetches nothing new there. Needs a metis server with
   `/api/v1/platform/organizations`.
 
+- **The platform overview.** `PlatformOverview` reads the platform team's
+  landing page: the servers that reported in, each database's size and
+  connections, the background jobs waiting and running, and each
+  organization's members, administrators, projects, running processes and
+  waiting tasks. Needs a metis server with `/api/v1/platform/overview`.
+
+- **Running organizations from Global.** `CreatePlatformOrganization` makes
+  an organization with its first administrator, an account that exists or a
+  new one (`OrganizationAdministrator`); the caller does not join it.
+  `AddOrganizationAdministrator` makes an account an administrator of any
+  organization, and its other administrators are told.
+  `DeletePlatformOrganization` deletes a suspended organization that has no
+  project left, given its name as typed. Needs a metis server with
+  `/api/v1/platform/organizations/{id}/administrators`.
+
+- **Working in an organization as the platform team.** A team member belongs
+  to no organization it did not join. `AssignToOrganization` lets them into
+  one with a role, a reason and an end (7 days unless chosen, at most 90);
+  `EndAssignment` ends it early; `ListMyAssignments` lists the open ones.
+  `ListOrganizationAssignments` (the team) and `ListPlatformAccess` (the
+  organization's administrators) read who was let in. Needs a metis server
+  with `/api/v1/platform/assignments`.
+
+- **Global.** `CreateSuperAdmin` creates an account in no organization and
+  makes it a super administrator: it reaches every platform page with no
+  organization and no role. Needs a metis server with
+  `/api/v1/platform/team/accounts`.
+
 - **People under your own user ids.** `Participant.ExternalID`;
   `ImportPeople` and `CheckPeopleImport` with a `PeopleSource` (an endpoint or
   a database query, a field `Mapping`, and `MoveOpenTasks` for renames), and
