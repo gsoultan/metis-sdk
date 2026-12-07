@@ -8,6 +8,10 @@ while the major version is 0 the API may still move.
 
 ### Upgrading
 
+- **`SendMessage` with an empty correlation key only starts processes.** The
+  engine no longer delivers such a message to waiting instances, and refuses
+  it when no message start event listens for the name. Pass the instance's
+  correlation key to move it on. `SendMessage`'s documentation says so.
 - **Script tasks need the engine to opt in.** From the engine release that
   switches them off, deploying a definition with a script task that carries a
   script fails unless the server sets `METIS_FEATURE_SCRIPT_TASKS=true`, and
