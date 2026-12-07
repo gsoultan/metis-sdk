@@ -8,6 +8,10 @@ while the major version is 0 the API may still move.
 
 ### Upgrading
 
+- **`SendMessage` with an empty correlation key only starts processes.** The
+  engine no longer delivers such a message to waiting instances, and refuses
+  it when no message start event listens for the name. Pass the instance's
+  correlation key to move it on. `SendMessage`'s documentation says so.
 - **Script tasks need the engine to opt in.** From the engine release that
   switches them off, deploying a definition with a script task that carries a
   script fails unless the server sets `METIS_FEATURE_SCRIPT_TASKS=true`, and
@@ -62,6 +66,11 @@ while the major version is 0 the API may still move.
   organization and no role. Needs a metis server with
   `/api/v1/platform/team/accounts`.
 
+- **Grule rules import.** `ImportGruleRules` turns Grule rule files (`.grl` or
+  Grule's JSON rules) into decision tables in a project, and with
+  `GruleDeploy()` deploys a process that runs them. `GrulePreview()` reports on
+  every rule and stores nothing; `Skipped()` lists the rules left out, with the
+  reason. Needs an engine with `POST /api/v1/decisions/import/grule`.
 - **People under your own user ids.** `Participant.ExternalID`;
   `ImportPeople` and `CheckPeopleImport` with a `PeopleSource` (an endpoint or
   a database query, a field `Mapping`, and `MoveOpenTasks` for renames), and
