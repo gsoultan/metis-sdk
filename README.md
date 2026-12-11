@@ -720,6 +720,22 @@ A run records who started it from their sign-in (`Instance.StartedBy`), and
 keeps them in the `starter` variable; sending a `starter` variable is refused.
 These need an engine with `GET /api/v1/person-fields`.
 
+A user task can be offered to **the people who match** a rule on those fields,
+worked out when the task is made. Put the rule in the step's
+`<extensionElements>` (the document declares
+`xmlns:metis="https://github.com/gsoultan/metis/schema/bpmn"`):
+
+```go
+element, err := metis.PeopleMatch{Where: []metis.MatchCondition{
+	{Field: "grade", Op: metis.MatchAtLeast, Value: "Manager"},
+	{Field: "department", Op: metis.MatchSameAsStarter},
+}, FallbackTeam: "finance-approvers"}.Element()
+```
+
+The starter is never offered their own request unless `IncludeStarter` says
+so, and their details are read as the run recorded them unless
+`StarterDetails` is `metis.StarterNow`.
+
 ## External-task workers
 
 A `Worker` is how your own service performs a step of someone else's process:

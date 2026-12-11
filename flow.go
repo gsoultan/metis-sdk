@@ -84,6 +84,9 @@ type Assignment struct {
 	CandidateGroups []string
 	// FormKey names the form the person fills in.
 	FormKey string
+	// Match, when set, offers the task to the people whose person fields
+	// match a rule, in place of the names above.
+	Match *PeopleMatch
 }
 
 // MultiInstance is how a step that runs more than once does so.
@@ -228,13 +231,23 @@ type flowElement struct {
 	AttachedTo string `xml:"attachedToRef,attr"`
 	// A tag without a namespace matches the attribute in any namespace, so
 	// these read camunda:assignee and a bare assignee alike, as the server does.
-	Assignee        string        `xml:"assignee,attr"`
-	CandidateUsers  string        `xml:"candidateUsers,attr"`
-	CandidateGroups string        `xml:"candidateGroups,attr"`
-	FormKey         string        `xml:"formKey,attr"`
-	IsSequential    bool          `xml:"isSequential,attr"`
-	Collection      string        `xml:"collection,attr"`
-	ElementVariable string        `xml:"elementVariable,attr"`
+	Assignee        string `xml:"assignee,attr"`
+	CandidateUsers  string `xml:"candidateUsers,attr"`
+	CandidateGroups string `xml:"candidateGroups,attr"`
+	FormKey         string `xml:"formKey,attr"`
+	IsSequential    bool   `xml:"isSequential,attr"`
+	Collection      string `xml:"collection,attr"`
+	ElementVariable string `xml:"elementVariable,attr"`
+	// The attributes of a <metis:match> and its conditions.
+	Field           string        `xml:"field,attr"`
+	Op              string        `xml:"op,attr"`
+	Value           string        `xml:"value,attr"`
+	StarterField    string        `xml:"starterField,attr"`
+	Variable        string        `xml:"variable,attr"`
+	FallbackTeam    string        `xml:"fallbackTeam,attr"`
+	StarterDetails  string        `xml:"starterDetails,attr"`
+	IncludeStarter  bool          `xml:"includeStarter,attr"`
+	ExcludeDeciders bool          `xml:"excludeDeciders,attr"`
 	Text            string        `xml:",chardata"`
 	Children        []flowElement `xml:",any"`
 }
@@ -339,6 +352,7 @@ func stepDetails(e flowElement, nodeType NodeType) (doc string, who *Assignment,
 			CandidateUsers:  splitList(e.CandidateUsers),
 			CandidateGroups: splitList(e.CandidateGroups),
 			FormKey:         e.FormKey,
+			Match:           peopleMatchOf(e),
 		}
 	}
 	return doc, who, multi

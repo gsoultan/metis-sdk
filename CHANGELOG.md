@@ -30,6 +30,13 @@ while the major version is 0 the API may still move.
   a column to a field as `field.<key>`. `Instance.StartedBy` and
   `Instance.Starter()` read who started a run, as the run recorded them.
   Needs an engine with `GET /api/v1/person-fields`.
+- **People who match.** `PeopleMatch` and `MatchCondition` describe who a
+  user task is offered to by their person fields (`MatchIs`, `MatchOneOf`,
+  `MatchAtLeast`, `MatchSameAsStarter`, `MatchSameAsPerson`, `MatchIsYes`,
+  `MatchIsNo`), read at start or now (`StarterAtStart`, `StarterNow`).
+  `PeopleMatch.Element()` writes the `<metis:match>` a step carries in BPMN,
+  and `Assignment.Match` reads it back from a diagram. Needs an engine with
+  people matching.
 
 - **Grule rules import.** `ImportGruleRules` turns Grule rule files (`.grl` or
   Grule's JSON rules) into decision tables in a project, and with
