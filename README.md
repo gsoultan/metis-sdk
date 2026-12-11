@@ -325,6 +325,30 @@ sharing a `Key` and differing by `Version`. To *start* a process you want the
 listing and never loads the graph. Use `ListDefinitionNodes` for one
 definition's steps.
 
+### Drafts: saved, not deployed
+
+The designer saves work on a process as a **draft** on the server: one per
+process key in a project, kept beside its live version and never run. A draft
+is not a version: nothing starts from it until it is deployed.
+
+```go
+drafts, err := client.Project(projectID).ProcessDrafts(ctx) // newest first, no content
+draft, err := client.GetProcessDraft(ctx, projectID, "expense-approval")
+
+saved, err := client.SaveProcessDraft(ctx, projectID, "expense-approval", metis.SaveProcessDraftRequest{
+	Name:     "Expense approval",
+	Revision: draft.Revision, // 0 starts a new draft
+	Content:  draft.Content,
+})
+if metis.IsConflict(err) {
+	// someone saved it, deployed it or discarded it since you read it: read it again
+}
+err = client.DeleteProcessDraft(ctx, projectID, "expense-approval", saved.Revision)
+```
+
+`Content` is the designer's canvas, a JSON object of at most just under 2 MiB.
+Drafts need the designer or admin role.
+
 ### Finding past runs
 
 ```go

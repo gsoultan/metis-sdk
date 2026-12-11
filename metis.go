@@ -123,11 +123,12 @@ func trimBaseURL(baseURL string) string {
 //	case metis.IsNotFound(err):     // gone, or never yours
 //	case metis.IsUnauthorized(err): // token missing, expired, or not allowed
 //	case metis.IsInvalid(err):      // your request was wrong; retrying will not help
+//	case metis.IsConflict(err):     // someone changed it since you read it
 //	case metis.IsServerError(err):  // the engine faltered; worth retrying
 //	}
 type APIError struct {
-	// StatusCode is the HTTP status. The server uses 400, 401, 403, 404 and
-	// 500; it does not answer 409.
+	// StatusCode is the HTTP status. The server uses 400, 401, 403, 404, 409
+	// and 500; 409 only refuses a save that would overwrite newer work.
 	StatusCode int
 	// Message is the server's own explanation, or the response text when the
 	// answer was not the usual JSON — a proxy's error page, say.
@@ -156,6 +157,13 @@ func statusIs(err error, statuses ...int) bool {
 // would confirm that it exists.
 func IsNotFound(err error) bool {
 	return statusIs(err, http.StatusNotFound)
+}
+
+// IsConflict reports whether err is the server refusing a change because what
+// it would change moved on since the caller read it, such as a process draft
+// someone else saved. Read it again before retrying.
+func IsConflict(err error) bool {
+	return statusIs(err, http.StatusConflict)
 }
 
 // IsUnauthorized reports whether err means the token is missing, expired, or

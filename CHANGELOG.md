@@ -20,6 +20,12 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **Process drafts.** `ListProcessDrafts`, `GetProcessDraft`,
+  `SaveProcessDraft` and `DeleteProcessDraft` (and the same on
+  `ProjectCalls`) read and write the designer's saved, undeployed work on a
+  process. Saves carry the revision they were read at, and a save over newer
+  work is refused with a 409 that the new `IsConflict` reports. Needs an engine
+  with migration 69.
 - **Grule rules import.** `ImportGruleRules` turns Grule rule files (`.grl` or
   Grule's JSON rules) into decision tables in a project, and with
   `GruleDeploy()` deploys a process that runs them. `GrulePreview()` reports on
