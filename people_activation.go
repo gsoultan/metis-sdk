@@ -65,6 +65,9 @@ type Participant struct {
 	// Active is false for somebody deactivated: they cannot sign in and get
 	// no new work.
 	Active bool `json:"active"`
+	// Fields are the person's values for the project's person fields, by
+	// key. See [PersonField].
+	Fields map[string]string `json:"fields,omitempty"`
 }
 
 // ListParticipants lists a project's People.

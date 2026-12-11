@@ -700,6 +700,26 @@ another organization, may have its own `u-7`, and that is somebody else. A
 `postgres` source needs the Query author role. These need a server with
 `POST /api/v1/participants/import/check`; an older one answers `IsNotFound`.
 
+**Facts about your people.** A project keeps its own person fields, such as
+department, location and grade, and a process can route work by them. Define
+them, then set each person's values by hand or map them in an import as
+`field.<key>`:
+
+```go
+client.SavePersonField(ctx, projectID, metis.PersonField{
+	Key: "grade", Label: "Grade", Kind: metis.PersonFieldChoice,
+	Options: []string{"Staff", "Supervisor", "Manager"},
+})
+client.SetParticipantFields(ctx, projectID, budi.ID, map[string]string{"grade": "Staff", "department": "Finance"})
+
+run, _ := client.GetInstance(ctx, instanceID)
+starter, ok := run.Starter() // who started it, with their fields as they were then
+```
+
+A run records who started it from their sign-in (`Instance.StartedBy`), and
+keeps them in the `starter` variable; sending a `starter` variable is refused.
+These need an engine with `GET /api/v1/person-fields`.
+
 ## External-task workers
 
 A `Worker` is how your own service performs a step of someone else's process:

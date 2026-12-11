@@ -8,6 +8,9 @@ while the major version is 0 the API may still move.
 
 ### Upgrading
 
+- **`starter` is a variable the engine keeps.** From the engine release
+  with person fields, a start, message, signal or task completion that sends
+  a variable named `starter` is refused; `StarterVariable` names it.
 - **`SendMessage` with an empty correlation key only starts processes.** The
   engine no longer delivers such a message to waiting instances, and refuses
   it when no message start event listens for the name. Pass the instance's
@@ -19,6 +22,14 @@ while the major version is 0 the API may still move.
   task, or ask the operator to turn the flag on.
 
 ### Added
+
+- **Person fields, and who started a run.** `ListPersonFields`,
+  `SavePersonField` and `DeletePersonField` manage the facts a project keeps
+  about its People (text, choice, yes/no or person); `SetParticipantFields`
+  sets a person's values and `Participant.Fields` reads them. An import maps
+  a column to a field as `field.<key>`. `Instance.StartedBy` and
+  `Instance.Starter()` read who started a run, as the run recorded them.
+  Needs an engine with `GET /api/v1/person-fields`.
 
 - **Grule rules import.** `ImportGruleRules` turns Grule rule files (`.grl` or
   Grule's JSON rules) into decision tables in a project, and with
