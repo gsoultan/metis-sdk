@@ -75,3 +75,46 @@ func TestPeopleCallsNeedAProjectAndAPerson(t *testing.T) {
 		t.Error("ListParticipants: no error without a project")
 	}
 }
+
+// Setting a person's teams sends the whole list, nil as none, and reads back
+// the teams they are in and how many were created.
+func TestSetParticipantTeamsSendsTheWholeList(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("PUT /api/v1/participants/p-1/groups", 200, `{"groups":["head-finance","mgr-finance-surabaya"],"created":1}`)
+
+	change, err := client.SetParticipantTeams(t.Context(), "proj-1", "p-1", []string{"mgr-finance-surabaya", "head-finance"})
+	if err != nil {
+		t.Fatalf("set teams: %v", err)
+	}
+	last := f.last()
+	if last.Method != http.MethodPut || last.Query.Get("project_id") != "proj-1" {
+		t.Errorf("sent %s %s?%s", last.Method, last.Path, last.Query.Encode())
+	}
+	if teams, _ := last.Body["groups"].([]any); len(teams) != 2 {
+		t.Errorf("body = %v", last.Body)
+	}
+	if len(change.Groups) != 2 || change.Groups[0] != "head-finance" || change.Created != 1 {
+		t.Errorf("change = %+v", change)
+	}
+
+	if _, err := client.SetParticipantTeams(t.Context(), "proj-1", "p-1", nil); err != nil {
+		t.Fatal(err)
+	}
+	if teams, ok := f.last().Body["groups"].([]any); !ok || len(teams) != 0 {
+		t.Errorf("nil teams sent as %v, want an empty list", f.last().Body["groups"])
+	}
+
+	if _, err := client.SetParticipantTeams(t.Context(), "", "p-1", nil); err == nil {
+		t.Error("no project: want an error")
+	}
+}
+
+// A person's teams come back with the directory.
+func TestParticipantsCarryTheirTeams(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("GET /api/v1/participants", 200, `{"participants":[{"id":"p-1","username":"rina","active":true,"groups":["head-finance","mgr-finance-surabaya"]}]}`)
+	people, err := client.ListParticipants(t.Context(), "proj-1")
+	if err != nil || len(people) != 1 || len(people[0].Groups) != 2 {
+		t.Fatalf("people = %+v, %v", people, err)
+	}
+}

@@ -20,6 +20,10 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **A person's teams.** `Participant.Groups` lists the teams somebody is in,
+  and `SetParticipantTeams` sets them: teams left out are left, new ones are
+  created, and an empty list is no teams. Needs an engine with
+  `PUT /api/v1/participants/{id}/groups`.
 - **Grule rules import.** `ImportGruleRules` turns Grule rule files (`.grl` or
   Grule's JSON rules) into decision tables in a project, and with
   `GruleDeploy()` deploys a process that runs them. `GrulePreview()` reports on
