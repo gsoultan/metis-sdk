@@ -760,6 +760,29 @@ The starter is never offered their own request unless `IncludeStarter` says
 so, and their details are read as the run recorded them unless
 `StarterDetails` is `metis.StarterNow`.
 
+Several **rules in order** decide between cases. The first rule that is for
+the request (`When`) and finds somebody chooses, a task nobody claims in
+`EscalateAfter` goes to the next rule, and `SkipAway` leaves out people on
+leave:
+
+```go
+hr := metis.PeopleMatch{Team: "HR", EscalateAfter: "PT8H", SkipAway: true, Rules: []metis.MatchRule{
+	{Name: "Long leave",
+		When:  []metis.RequestCondition{{Variable: "days", Op: metis.MatchAbove, Value: "10"}},
+		Where: []metis.MatchCondition{{Field: "max_leave_days", Op: metis.MatchAbove, Value: "10"}}},
+	{Where: []metis.MatchCondition{{Field: "location", Op: metis.MatchFromVariable, Variable: "hrLocation"}}},
+	{Name: "Anyone in HR"},
+}}
+out, err := client.PreviewMatch(ctx, projectID, hr, "dana", metis.Variables{"days": 12}) // who, and why
+next, err := client.WhoWouldGet(ctx, instanceID, "hr-approves")                         // the next approver, before the run gets there
+_, err = client.OfferTaskAgain(ctx, taskID, metis.WithReason("Rina joined HR"))        // after People changed
+err = client.SetParticipantAway(ctx, projectID, rinaID, &metis.Away{Until: back})
+up, err := client.Managers(ctx, projectID, danaID, "reports_to")                         // her manager, theirs, to the top
+```
+
+`{Field: metis.MatchUsername, Op: metis.MatchSameAsStarter, StarterField: "reports_to", Levels: 2}`
+is the starter's manager's manager.
+
 ## External-task workers
 
 A `Worker` is how your own service performs a step of someone else's process:
