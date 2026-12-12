@@ -27,6 +27,11 @@ while the major version is 0 the API may still move.
   work is refused with a 409 that the new `IsConflict` reports. Needs an engine
   with migration 69.
 
+- **A person's teams.** `Participant.Groups` lists the teams somebody is in,
+  and `SetParticipantTeams` sets them: teams left out are left, new ones are
+  created, and an empty list is no teams. Needs an engine with
+  `PUT /api/v1/participants/{id}/groups`.
+
 - **The platform team.** A metis installation is run, above every
   organization, by its owner and the super administrators the owner adds.
   `PlatformStanding` says what the signed-in account is on the platform;
