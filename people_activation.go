@@ -68,6 +68,10 @@ type Participant struct {
 	// Fields are the person's values for the project's person fields, by
 	// key. See [PersonField].
 	Fields map[string]string `json:"fields,omitempty"`
+	// Groups names the teams the person is in, alphabetically: what a task's
+	// candidate groups are matched against. Empty from an engine older than
+	// the one with PUT /api/v1/participants/{id}/groups.
+	Groups []string `json:"groups,omitempty"`
 }
 
 // ListParticipants lists a project's People.
@@ -130,4 +134,37 @@ func (c *Client) SetParticipantActive(ctx context.Context, projectID, participan
 	path := "/api/v1/participants/" + url.PathEscape(participantID) + "/active?" + url.Values{"project_id": {projectID}}.Encode()
 	err := c.do(ctx, http.MethodPut, path, body, &out)
 	return out.Result, err
+}
+
+// TeamsChange is what SetParticipantTeams did.
+type TeamsChange struct {
+	// Groups is the person's teams afterwards, alphabetically.
+	Groups []string `json:"groups"`
+	// Created counts the teams the project did not have before.
+	Created int `json:"created"`
+}
+
+// SetParticipantTeams makes a person's teams exactly the ones named. Teams
+// left out are left; teams the project does not have yet are created. An
+// empty list takes the person out of every team. Names are trimmed and
+// repeats dropped; a blank name is refused.
+//
+// It needs a metis server with PUT /api/v1/participants/{id}/groups: an
+// older one answers 404.
+//
+//	change, err := client.SetParticipantTeams(ctx, projectID, rinaID, []string{"head-finance", "mgr-finance-surabaya"})
+func (c *Client) SetParticipantTeams(ctx context.Context, projectID, participantID string, teams []string) (TeamsChange, error) {
+	if projectID == "" || participantID == "" {
+		return TeamsChange{}, errors.New("metis: SetParticipantTeams needs a project ID and a participant ID")
+	}
+	if teams == nil {
+		teams = []string{}
+	}
+	body := struct {
+		Groups []string `json:"groups"`
+	}{Groups: teams}
+	var out TeamsChange
+	path := "/api/v1/participants/" + url.PathEscape(participantID) + "/groups?" + url.Values{"project_id": {projectID}}.Encode()
+	err := c.do(ctx, http.MethodPut, path, body, &out)
+	return out, err
 }
