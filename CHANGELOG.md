@@ -20,6 +20,52 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **The platform team.** A metis installation is run, above every
+  organization, by its owner and the super administrators the owner adds.
+  `PlatformStanding` says what the signed-in account is on the platform;
+  `ListPlatformTeam` lists the team, the owner first. The owner adds and
+  removes super administrators with `AddSuperAdmin` and `RemoveSuperAdmin`,
+  and hands the ownership on with `OfferPlatformOwnership`, which the super
+  administrator takes up with `AcceptPlatformOwnership`;
+  `WithdrawPlatformOwnershipOffer` withdraws the offer. Needs a metis server
+  with `/api/v1/platform/team`.
+
+- **Suspending an organization.** `ListPlatformOrganizations` lists every
+  organization as the platform team sees it, with `Suspended()` and who
+  suspended it and why. `SuspendOrganization` closes one, with a reason, and
+  pauses its processes; `ReactivateOrganization` opens it again and what
+  waited runs. A worker can still finish a task it holds in a suspended
+  organization, and fetches nothing new there. Needs a metis server with
+  `/api/v1/platform/organizations`.
+
+- **The platform overview.** `PlatformOverview` reads the platform team's
+  landing page: the servers that reported in, each database's size and
+  connections, the background jobs waiting and running, and each
+  organization's members, administrators, projects, running processes and
+  waiting tasks. Needs a metis server with `/api/v1/platform/overview`.
+
+- **Running organizations from Global.** `CreatePlatformOrganization` makes
+  an organization with its first administrator, an account that exists or a
+  new one (`OrganizationAdministrator`); the caller does not join it.
+  `AddOrganizationAdministrator` makes an account an administrator of any
+  organization, and its other administrators are told.
+  `DeletePlatformOrganization` deletes a suspended organization that has no
+  project left, given its name as typed. Needs a metis server with
+  `/api/v1/platform/organizations/{id}/administrators`.
+
+- **Working in an organization as the platform team.** A team member belongs
+  to no organization it did not join. `AssignToOrganization` lets them into
+  one with a role, a reason and an end (7 days unless chosen, at most 90);
+  `EndAssignment` ends it early; `ListMyAssignments` lists the open ones.
+  `ListOrganizationAssignments` (the team) and `ListPlatformAccess` (the
+  organization's administrators) read who was let in. Needs a metis server
+  with `/api/v1/platform/assignments`.
+
+- **Global.** `CreateSuperAdmin` creates an account in no organization and
+  makes it a super administrator: it reaches every platform page with no
+  organization and no role. Needs a metis server with
+  `/api/v1/platform/team/accounts`.
+
 - **Grule rules import.** `ImportGruleRules` turns Grule rule files (`.grl` or
   Grule's JSON rules) into decision tables in a project, and with
   `GruleDeploy()` deploys a process that runs them. `GrulePreview()` reports on

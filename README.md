@@ -1281,6 +1281,12 @@ corrected in those releases.
 | Simulating a draft (`Definition`, `BPMNXML`) or a replay | Refused with a 400 (`IsInvalid`): a replay or a `.bpmn` draft with a message saying it is not supported yet, a `Definition` draft as an unreadable request. `Simulate` and `SimulateBatch` of a deployed version work on both. |
 | Saved simulation cases, outgoing webhooks, `SimulateWebhookDelivery`, batch operations, `ListExternalTaskWorkers`, `ListOperations`, retention holds and periods | No such route: `IsNotFound`. |
 | People: `LoginPerson`, the person's tasks, API keys and task links | No such route. A request with a User's token answers `IsNotFound`; one with no token the server knows, such as every `LoginPerson`, answers `IsUnauthorized`. |
+| The platform team: `PlatformStanding`, `ListPlatformTeam`, `AddSuperAdmin`, `RemoveSuperAdmin`, `OfferPlatformOwnership`, `WithdrawPlatformOwnershipOffer`, `AcceptPlatformOwnership` | No such route: `IsNotFound`. |
+| Suspending an organization: `ListPlatformOrganizations`, `SuspendOrganization`, `ReactivateOrganization` | No such route: `IsNotFound`. |
+| Platform assignments: `AssignToOrganization`, `EndAssignment`, `ListMyAssignments`, `ListOrganizationAssignments`, `ListPlatformAccess` | No such route: `IsNotFound`. |
+| Running organizations from Global: `CreatePlatformOrganization`, `AddOrganizationAdministrator`, `DeletePlatformOrganization` | No such route: `IsNotFound`. |
+| The platform overview: `PlatformOverview` | No such route: `IsNotFound`. |
+| A super administrator in Global: `CreateSuperAdmin` | No such route: `IsNotFound`. |
 
 Going the other way, a v0.5.0 server asks two things of code written for an
 older one: a `WithReason` on a hand-over by anybody but the task's holder, and a
