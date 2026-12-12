@@ -20,6 +20,13 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **Process drafts.** `ListProcessDrafts`, `GetProcessDraft`,
+  `SaveProcessDraft` and `DeleteProcessDraft` (and the same on
+  `ProjectCalls`) read and write the designer's saved, undeployed work on a
+  process. Saves carry the revision they were read at, and a save over newer
+  work is refused with a 409 that the new `IsConflict` reports. Needs an engine
+  with migration 69.
+
 - **A person's teams.** `Participant.Groups` lists the teams somebody is in,
   and `SetParticipantTeams` sets them: teams left out are left, new ones are
   created, and an empty list is no teams. Needs an engine with

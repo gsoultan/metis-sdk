@@ -114,6 +114,29 @@ func (p ProjectCalls) CancelSchedule(ctx context.Context, releaseID string) erro
 	return p.c.CancelScheduledVersion(ctx, p.id, releaseID)
 }
 
+// ProcessDrafts returns the project's saved, undeployed drafts. See
+// [Client.ListProcessDrafts].
+func (p ProjectCalls) ProcessDrafts(ctx context.Context) ([]ProcessDraft, error) {
+	return p.c.ListProcessDrafts(ctx, p.id)
+}
+
+// ProcessDraft returns one process's draft with its content. See
+// [Client.GetProcessDraft].
+func (p ProjectCalls) ProcessDraft(ctx context.Context, processKey string) (*ProcessDraft, error) {
+	return p.c.GetProcessDraft(ctx, p.id, processKey)
+}
+
+// SaveProcessDraft stores a process's draft. See [Client.SaveProcessDraft].
+func (p ProjectCalls) SaveProcessDraft(ctx context.Context, processKey string, req SaveProcessDraftRequest) (*ProcessDraft, error) {
+	return p.c.SaveProcessDraft(ctx, p.id, processKey, req)
+}
+
+// DeleteProcessDraft discards a process's draft. See
+// [Client.DeleteProcessDraft].
+func (p ProjectCalls) DeleteProcessDraft(ctx context.Context, processKey string, revision int64) error {
+	return p.c.DeleteProcessDraft(ctx, p.id, processKey, revision)
+}
+
 // StartSchedule says when the process next starts by itself and whether its
 // schedule is paused. See [Client.GetStartSchedule].
 func (p ProjectCalls) StartSchedule(ctx context.Context, processKey string) (*StartScheduleStatus, error) {
