@@ -65,6 +65,9 @@ type Participant struct {
 	// Active is false for somebody deactivated: they cannot sign in and get
 	// no new work.
 	Active bool `json:"active"`
+	// Fields are the person's values for the project's person fields, by
+	// key. See [PersonField].
+	Fields map[string]string `json:"fields,omitempty"`
 	// Groups names the teams the person is in, alphabetically: what a task's
 	// candidate groups are matched against. Empty from an engine older than
 	// the one with PUT /api/v1/participants/{id}/groups.

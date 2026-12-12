@@ -29,7 +29,9 @@ type PeopleSource struct {
 	// Mapping names your fields the way metis reads them, keyed by metis's
 	// name: external_id, username, display_name, email, groups, active. A
 	// nested JSON field is named by its path, "profile.full_name". A field
-	// not mapped is read under metis's own name.
+	// not mapped is read under metis's own name. A person field is mapped
+	// as "field.<key>", such as "field.department"; only the fields mapped
+	// are read, and the others keep the values people have.
 	Mapping map[string]string `json:"mapping,omitempty"`
 
 	// MoveOpenTasks lets a person renamed in your application carry the

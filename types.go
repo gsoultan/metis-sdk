@@ -185,6 +185,11 @@ type Instance struct {
 	// [WithBusinessKey]. Empty when it was started without one, and always
 	// from a server no newer than Metis v0.5.0.
 	BusinessKey string `json:"business_key,omitempty"`
+	// StartedBy is the username of whoever started the run, from their
+	// sign-in. Empty for a run started by a timer, a message or an app key,
+	// and from an engine older than person fields. [Instance.Starter] reads
+	// their details as the run recorded them.
+	StartedBy string `json:"started_by,omitempty"`
 	// Tokens are where the instance stands: one for each path it is on.
 	// [Client.GetInstance] sends them; listings leave them out.
 	Tokens    []Token   `json:"tokens,omitempty"`

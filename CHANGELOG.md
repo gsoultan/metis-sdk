@@ -8,6 +8,9 @@ while the major version is 0 the API may still move.
 
 ### Upgrading
 
+- **`starter` is a variable the engine keeps.** From the engine release
+  with person fields, a start, message, signal or task completion that sends
+  a variable named `starter` is refused; `StarterVariable` names it.
 - **`SendMessage` with an empty correlation key only starts processes.** The
   engine no longer delivers such a message to waiting instances, and refuses
   it when no message start event listens for the name. Pass the instance's
@@ -77,6 +80,22 @@ while the major version is 0 the API may still move.
   makes it a super administrator: it reaches every platform page with no
   organization and no role. Needs a metis server with
   `/api/v1/platform/team/accounts`.
+
+- **Person fields, and who started a run.** `ListPersonFields`,
+  `SavePersonField` and `DeletePersonField` manage the facts a project keeps
+  about its People (text, choice, yes/no or person); `SetParticipantFields`
+  sets a person's values and `Participant.Fields` reads them. An import maps
+  a column to a field as `field.<key>`. `Instance.StartedBy` and
+  `Instance.Starter()` read who started a run, as the run recorded them.
+  Needs an engine with `GET /api/v1/person-fields`.
+
+- **People who match.** `PeopleMatch` and `MatchCondition` describe who a
+  user task is offered to by their person fields (`MatchIs`, `MatchOneOf`,
+  `MatchAtLeast`, `MatchSameAsStarter`, `MatchSameAsPerson`, `MatchIsYes`,
+  `MatchIsNo`), read at start or now (`StarterAtStart`, `StarterNow`).
+  `PeopleMatch.Element()` writes the `<metis:match>` a step carries in BPMN,
+  and `Assignment.Match` reads it back from a diagram. Needs an engine with
+  people matching.
 
 - **Grule rules import.** `ImportGruleRules` turns Grule rule files (`.grl` or
   Grule's JSON rules) into decision tables in a project, and with
