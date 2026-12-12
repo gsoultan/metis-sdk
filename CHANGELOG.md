@@ -23,6 +23,20 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **People routing, phase 2.** `PeopleMatch` takes `Rules` in order (each
+  with `When` request conditions and `Where`), `Pick`, `Team`,
+  `EscalateAfter` and `SkipAway`; conditions take `To` for `MatchBetween`
+  and `Levels` for a manager further up. New tests `MatchAbove`,
+  `MatchBelow`, `MatchBetween` and `MatchFromVariable`. `PreviewMatch` tries
+  a match, `WhoWouldGet` says who a later step would go to, and
+  `OfferTaskAgain` offers an open task to whoever its rule finds now.
+  `HeldWorkOfferAgain` does that when deactivating somebody, and
+  `SetParticipantTeamsMovingWork` when they leave a team.
+  `SetParticipantAway` marks somebody away (`Participant.Away`).
+  `Managers` and `Reports` read the reporting chain. Person fields gain
+  `PersonFieldNumber` and `Visibility`, and `AuditEntry` its `Data`. These
+  need the engine release with gsoultan/metis#318.
+
 - **Process drafts.** `ListProcessDrafts`, `GetProcessDraft`,
   `SaveProcessDraft` and `DeleteProcessDraft` (and the same on
   `ProjectCalls`) read and write the designer's saved, undeployed work on a
