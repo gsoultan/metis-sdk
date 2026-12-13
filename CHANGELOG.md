@@ -23,6 +23,14 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **`GetPeopleScope` and `SetPeopleScope`** read and change which of the
+  organization's people a project can give work to: `PeopleScopeEveryone`,
+  `PeopleScopeGroups` (chosen groups and the groups inside them, plus people
+  chosen by name) or `PeopleScopePicked`. `SetPeopleScope` with `dryRun`
+  changes nothing and returns a `PeopleScopeImpact`: people reached before and
+  after, who would be let in and left out, and the open tasks of those left
+  out. Needs the engine release with `GET /api/v1/participants/scope`.
+
 - **Process drafts.** `ListProcessDrafts`, `GetProcessDraft`,
   `SaveProcessDraft` and `DeleteProcessDraft` (and the same on
   `ProjectCalls`) read and write the designer's saved, undeployed work on a
