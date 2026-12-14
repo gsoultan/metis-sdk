@@ -1,0 +1,213 @@
+package metis
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+)
+
+// The parts a person can have in one of an organization's groups.
+const (
+	// GroupRoleMember is somebody in the group.
+	GroupRoleMember = "member"
+	// GroupRoleHead leads it. A group can have more than one head.
+	GroupRoleHead = "head"
+)
+
+// OrganizationGroup is one of an organization's groups: a division,
+// department, team or any kind the organization uses. Groups nest.
+type OrganizationGroup struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Kind is a label such as Division, Department or Team. Empty for none.
+	Kind string `json:"kind,omitempty"`
+	// ParentID is the group this one sits in; empty at the top.
+	ParentID string `json:"parent_id,omitempty"`
+	// ProjectID is the project the group was made in; empty for a group made
+	// for the whole organization.
+	ProjectID string `json:"project_id,omitempty"`
+	// Members counts the people in the group itself, not in groups inside it.
+	Members int         `json:"members"`
+	Heads   []PersonRef `json:"heads"`
+}
+
+// GroupChange is a change to where a group sits or what kind it is. A nil
+// field is left as it is; set exactly one of ParentID and ToTop to move it.
+type GroupChange struct {
+	// Kind sets the kind; an empty string clears it.
+	Kind *string `json:"kind,omitempty"`
+	// ParentID moves the group inside another one.
+	ParentID string `json:"parent_id,omitempty"`
+	// ToTop moves the group to the top.
+	ToTop bool `json:"to_top,omitempty"`
+}
+
+// GroupMember is a person's part in one group.
+type GroupMember struct {
+	Person PersonRef `json:"person"`
+	// Role is GroupRoleMember or GroupRoleHead.
+	Role string `json:"role"`
+	// Main says this is the person's main group: the one "the starter's
+	// department" means. A person has at most one in an organization.
+	Main bool `json:"main"`
+}
+
+// OrganizationPerson is one of an organization's people with the groups they
+// are in.
+type OrganizationPerson struct {
+	ID          string `json:"id"`
+	Username    string `json:"username"`
+	DisplayName string `json:"display_name,omitempty"`
+	Email       string `json:"email,omitempty"`
+	ExternalID  string `json:"external_id,omitempty"`
+	Active      bool   `json:"active"`
+	// ProjectID is the project the person was made in.
+	ProjectID string `json:"project_id"`
+	// Groups are the IDs of the groups the person is in; MainGroup is the one
+	// marked main, if any.
+	Groups    []string `json:"groups"`
+	MainGroup string   `json:"main_group,omitempty"`
+}
+
+// DuplicatePeople is a set of an organization's person records that are
+// probably one person, made once in each of several projects.
+type DuplicatePeople struct {
+	// Reason is the strongest thing they share: "external_id", "username" or
+	// "email".
+	Reason string `json:"reason"`
+	// Conflicts names what the records disagree on: "username", "email",
+	// "external_id", "display_name" or "field:<key>".
+	Conflicts []string          `json:"conflicts"`
+	People    []DuplicatePerson `json:"people"`
+}
+
+// DuplicatePerson is one record of a [DuplicatePeople] set.
+type DuplicatePerson struct {
+	PersonRef
+	Email      string `json:"email,omitempty"`
+	ExternalID string `json:"external_id,omitempty"`
+	ProjectID  string `json:"project_id"`
+}
+
+// ListOrganizationPeopleOptions selects one page of an organization's
+// people.
+type ListOrganizationPeopleOptions struct {
+	// Search keeps the people whose username, display name or email contains
+	// it, ignoring case.
+	Search string
+	// Page is 1-based. Zero means the first page.
+	Page int
+	// PageSize is how many people per page. Zero means the server's default.
+	PageSize int
+}
+
+func organizationPath(organizationID string, rest string) string {
+	return "/api/v1/organizations/" + url.PathEscape(organizationID) + rest
+}
+
+// ListOrganizationGroups returns every group of an organization, by name.
+func (c *Client) ListOrganizationGroups(ctx context.Context, organizationID string) ([]OrganizationGroup, error) {
+	if organizationID == "" {
+		return nil, errors.New("metis: ListOrganizationGroups needs an organization ID")
+	}
+	var out struct {
+		Groups []OrganizationGroup `json:"groups"`
+	}
+	err := c.do(ctx, http.MethodGet, organizationPath(organizationID, "/people-groups"), nil, &out)
+	return out.Groups, err
+}
+
+// ChangeOrganizationGroup moves a group or sets its kind, and returns it as
+// it is now. A move that would put a group inside itself, or deeper than the
+// server allows, is refused.
+func (c *Client) ChangeOrganizationGroup(ctx context.Context, organizationID, groupID string, change GroupChange) (OrganizationGroup, error) {
+	if organizationID == "" || groupID == "" {
+		return OrganizationGroup{}, errors.New("metis: ChangeOrganizationGroup needs an organization ID and a group ID")
+	}
+	var out struct {
+		Group OrganizationGroup `json:"group"`
+	}
+	err := c.do(ctx, http.MethodPatch, organizationPath(organizationID, "/people-groups/"+url.PathEscape(groupID)), change, &out)
+	return out.Group, err
+}
+
+// OrganizationGroupMembers lists the people in one group, by username.
+func (c *Client) OrganizationGroupMembers(ctx context.Context, organizationID, groupID string) ([]GroupMember, error) {
+	if organizationID == "" || groupID == "" {
+		return nil, errors.New("metis: OrganizationGroupMembers needs an organization ID and a group ID")
+	}
+	var out struct {
+		Members []GroupMember `json:"members"`
+	}
+	err := c.do(ctx, http.MethodGet, organizationPath(organizationID, "/people-groups/"+url.PathEscape(groupID)+"/members"), nil, &out)
+	return out.Members, err
+}
+
+// SetOrganizationGroupMember puts a person in a group as a member or a head,
+// or changes their part in it. With main, the group becomes their only main
+// group in the organization.
+func (c *Client) SetOrganizationGroupMember(ctx context.Context, organizationID, groupID, personID, role string, main bool) error {
+	if organizationID == "" || groupID == "" || personID == "" {
+		return errors.New("metis: SetOrganizationGroupMember needs an organization ID, a group ID and a person ID")
+	}
+	if role == "" {
+		role = GroupRoleMember
+	}
+	body := map[string]any{"role": role, "main": main}
+	return c.do(ctx, http.MethodPut, organizationPath(organizationID, "/people-groups/"+url.PathEscape(groupID)+"/members/"+url.PathEscape(personID)), body, nil)
+}
+
+// RemoveOrganizationGroupMember takes a person out of a group. Not being in
+// it is not an error.
+func (c *Client) RemoveOrganizationGroupMember(ctx context.Context, organizationID, groupID, personID string) error {
+	if organizationID == "" || groupID == "" || personID == "" {
+		return errors.New("metis: RemoveOrganizationGroupMember needs an organization ID, a group ID and a person ID")
+	}
+	return c.do(ctx, http.MethodDelete, organizationPath(organizationID, "/people-groups/"+url.PathEscape(groupID)+"/members/"+url.PathEscape(personID)), nil, nil)
+}
+
+// ListOrganizationPeople returns one page of an organization's people, by
+// username, with the groups each is in.
+func (c *Client) ListOrganizationPeople(ctx context.Context, organizationID string, opts ListOrganizationPeopleOptions) ([]OrganizationPerson, PageInfo, error) {
+	if organizationID == "" {
+		return nil, PageInfo{}, errors.New("metis: ListOrganizationPeople needs an organization ID")
+	}
+	query := url.Values{"page": {fmt.Sprint(max(opts.Page, 1))}}
+	if opts.PageSize > 0 {
+		query.Set("page_size", fmt.Sprint(opts.PageSize))
+	}
+	if opts.Search != "" {
+		query.Set("q", opts.Search)
+	}
+	var out struct {
+		People []OrganizationPerson `json:"people"`
+		PageInfo
+	}
+	err := c.do(ctx, http.MethodGet, organizationPath(organizationID, "/people?"+query.Encode()), nil, &out)
+	return out.People, out.PageInfo, err
+}
+
+// FindDuplicatePeople lists the sets of an organization's person records
+// that are probably one person. It changes nothing.
+func (c *Client) FindDuplicatePeople(ctx context.Context, organizationID string) ([]DuplicatePeople, error) {
+	if organizationID == "" {
+		return nil, errors.New("metis: FindDuplicatePeople needs an organization ID")
+	}
+	var out struct {
+		Duplicates []DuplicatePeople `json:"duplicates"`
+	}
+	err := c.do(ctx, http.MethodGet, organizationPath(organizationID, "/people/duplicates"), nil, &out)
+	return out.Duplicates, err
+}
+
+// DeleteOrganizationPerson removes a person from the organization, and so
+// from every project and group. It is the one way to delete a person:
+// removing them from a project only takes them off that project.
+func (c *Client) DeleteOrganizationPerson(ctx context.Context, organizationID, personID string) error {
+	if organizationID == "" || personID == "" {
+		return errors.New("metis: DeleteOrganizationPerson needs an organization ID and a person ID")
+	}
+	return c.do(ctx, http.MethodDelete, organizationPath(organizationID, "/people/"+url.PathEscape(personID)), nil, nil)
+}

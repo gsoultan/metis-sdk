@@ -23,6 +23,17 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **An organization's people and groups.** `ListOrganizationGroups`,
+  `ChangeOrganizationGroup` (nest a group or set its kind),
+  `OrganizationGroupMembers`, `SetOrganizationGroupMember` (member or head,
+  and the person's main group) and `RemoveOrganizationGroupMember` manage
+  divisions, departments and teams for the whole organization.
+  `ListOrganizationPeople` pages the organization's people with their groups.
+  `FindDuplicatePeople` lists records that are probably one person.
+  `DeleteOrganizationPerson` deletes a person from every project at once,
+  because removing someone from a project now only takes them off that
+  project.
+
 - **`GetPeopleScope` and `SetPeopleScope`** read and change which of the
   organization's people a project can give work to: `PeopleScopeEveryone`,
   `PeopleScopeGroups` (chosen groups and the groups inside them, plus people
