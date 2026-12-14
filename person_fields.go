@@ -15,7 +15,30 @@ const (
 	// PersonFieldPerson holds the username of another person in the
 	// project, such as Reports to.
 	PersonFieldPerson = "person"
+	// PersonFieldNumber holds a number, such as a spending limit: rules
+	// test it with MatchAbove, MatchBelow and MatchBetween.
+	PersonFieldNumber = "number"
 )
+
+// Who may read the values of a [PersonField].
+const (
+	VisibleToEveryone  = "everyone"
+	VisibleToDesigners = "designers"
+	VisibleToAdmins    = "admins"
+	VisibleToRoles     = "roles"
+)
+
+// FieldVisibility says who may read a field's values. Only an administrator
+// may change it.
+type FieldVisibility struct {
+	// Who is one of the VisibleTo constants; empty means everyone.
+	Who string `json:"who,omitempty"`
+	// Roles may read the values, for VisibleToRoles.
+	Roles []string `json:"roles,omitempty"`
+	// ShowInMatches puts the values in the words that say who a task was
+	// offered to and why; off, those say "hidden".
+	ShowInMatches bool `json:"show_in_matches,omitempty"`
+}
 
 // StarterVariable is the variable a run keeps who started it in, as they
 // were when it started: "username", "display_name", "teams" and each person
@@ -37,6 +60,9 @@ type PersonField struct {
 	Options []string `json:"options,omitempty"`
 	// Position is where the field is shown among the others, from 1.
 	Position int `json:"position,omitempty"`
+	// Visibility is who may read the values. Nil when saving keeps what the
+	// field has.
+	Visibility *FieldVisibility `json:"visibility,omitempty"`
 }
 
 // ListPersonFields lists the project's person fields in the order they are

@@ -248,6 +248,13 @@ type flowElement struct {
 	StarterDetails  string        `xml:"starterDetails,attr"`
 	IncludeStarter  bool          `xml:"includeStarter,attr"`
 	ExcludeDeciders bool          `xml:"excludeDeciders,attr"`
+	Pick            string        `xml:"pick,attr"`
+	Team            string        `xml:"team,attr"`
+	EscalateAfter   string        `xml:"escalateAfter,attr"`
+	SkipAway        bool          `xml:"skipAway,attr"`
+	Starter         string        `xml:"starter,attr"`
+	To              string        `xml:"to,attr"`
+	Levels          int           `xml:"levels,attr"`
 	Text            string        `xml:",chardata"`
 	Children        []flowElement `xml:",any"`
 }

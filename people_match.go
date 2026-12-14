@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/xml"
 	"errors"
+	"strconv"
 	"strings"
 )
 
@@ -16,6 +17,19 @@ const (
 	MatchSameAsPerson  = "same_as_person"  // the field holds the same field of the person named in Variable
 	MatchIsYes         = "is_yes"          // a yes/no field is yes
 	MatchIsNo          = "is_no"           // a yes/no field is no
+	MatchAbove         = "above"           // a number field is above Value
+	MatchBelow         = "below"           // a number field is below Value
+	MatchBetween       = "between"         // a number field is from Value to To, both included
+	MatchFromVariable  = "from_variable"   // the field holds the value of the run's variable named in Variable
+)
+
+// How a [PeopleMatch] with several rules picks.
+const (
+	// PickFirst offers the task to the people the first rule that is for
+	// the request, and finds somebody, finds. The default.
+	PickFirst = "first"
+	// PickAll offers it to everyone any rule finds.
+	PickAll = "all"
 )
 
 // MatchUsername is the field a condition names to test a person's username,
@@ -32,16 +46,33 @@ const (
 	StarterNow = "now"
 )
 
-// PeopleMatch offers a user task to every active person of the project whose
-// person fields satisfy all of Where, worked out when the task is made.
-// Nobody matching, or more than 200, offers it to FallbackTeam, or to nobody
-// named when there is none.
+// PeopleMatch offers a user task to the active people of the project whose
+// person fields satisfy a rule, worked out when the task is made. Nobody
+// matching, or more than 200, offers it to FallbackTeam, or to nobody named
+// when there is none.
+//
+// Where is one rule. Rules, in place of Where, are tried in order: with
+// Pick first, the first that is for the request (its When) and finds
+// somebody chooses; with Pick all, everyone any rule finds is offered it.
 //
 // A step carries it in its BPMN as the extension element [PeopleMatch.Element]
 // writes; the engine checks it against the project's fields when the process
 // is deployed. It needs an engine with people matching.
 type PeopleMatch struct {
 	Where []MatchCondition
+	// Rules are tried in order. Rules wins over Where when both are set.
+	// Rules need an engine with ordered rules.
+	Rules []MatchRule
+	// Pick is PickFirst (empty) or PickAll.
+	Pick string
+	// Team, when set, offers the task only to members of that team.
+	Team string
+	// EscalateAfter is how long a task may wait unclaimed before the next
+	// rule that finds somebody is offered it, as an ISO 8601 duration such
+	// as "PT8H". It needs PickFirst and two or more rules.
+	EscalateAfter string
+	// SkipAway leaves out people marked away ([Client.SetParticipantAway]).
+	SkipAway bool
 	// IncludeStarter lets the starter be offered their own request. Off by
 	// default.
 	IncludeStarter bool
@@ -52,6 +83,28 @@ type PeopleMatch struct {
 	StarterDetails string
 }
 
+// MatchRule is one rule of a [PeopleMatch]: when the request is like When,
+// offer the task to the people Where finds. An empty When is for every
+// request; an empty Where, in a match limited to a Team, is everyone in it.
+type MatchRule struct {
+	Name  string
+	When  []RequestCondition
+	Where []MatchCondition
+}
+
+// RequestCondition is one test of the request: of a run variable (Variable)
+// or of a person field of the starter (Starter, or "username"), with the
+// same tests as [MatchCondition].
+type RequestCondition struct {
+	Variable string   `json:"variable,omitempty"`
+	Starter  string   `json:"starter,omitempty"`
+	Op       string   `json:"op"`
+	Value    string   `json:"value,omitempty"`
+	Values   []string `json:"values,omitempty"`
+	// To is the upper end of MatchBetween, with Value the lower.
+	To string `json:"to,omitempty"`
+}
+
 // MatchCondition is one test of a person's field.
 type MatchCondition struct {
 	Field        string
@@ -60,6 +113,12 @@ type MatchCondition struct {
 	Values       []string
 	StarterField string
 	Variable     string
+	// To is the upper end of MatchBetween, with Value the lower.
+	To string
+	// Levels, with MatchSameAsStarter on a person field such as
+	// reports_to, follows it up so many times: 2 is the starter's
+	// manager's manager. At most 10.
+	Levels int
 }
 
 const metisNamespace = "https://github.com/gsoultan/metis/schema/bpmn"
@@ -74,46 +133,97 @@ const metisNamespace = "https://github.com/gsoultan/metis/schema/bpmn"
 //	}}
 //	element, err := rule.Element()
 func (m PeopleMatch) Element() (string, error) {
-	if len(m.Where) == 0 {
-		return "", errors.New("metis: a PeopleMatch needs at least one condition")
+	if len(m.Where) == 0 && len(m.Rules) == 0 {
+		return "", errors.New("metis: a PeopleMatch needs at least one condition or rule")
 	}
 	var b bytes.Buffer
 	b.WriteString("<metis:match")
 	attr(&b, "fallbackTeam", m.FallbackTeam)
 	attr(&b, "starterDetails", m.StarterDetails)
+	attr(&b, "pick", m.Pick)
+	attr(&b, "team", m.Team)
+	attr(&b, "escalateAfter", m.EscalateAfter)
 	if m.IncludeStarter {
 		attr(&b, "includeStarter", "true")
 	}
 	if m.ExcludeDeciders {
 		attr(&b, "excludeDeciders", "true")
 	}
+	if m.SkipAway {
+		attr(&b, "skipAway", "true")
+	}
 	b.WriteString(">")
-	for _, c := range m.Where {
-		if c.Field == "" || c.Op == "" {
-			return "", errors.New("metis: a MatchCondition needs a field and a test")
+	if len(m.Rules) == 0 {
+		if err := writeWhere(&b, m.Where); err != nil {
+			return "", err
 		}
-		b.WriteString("<metis:where")
-		attr(&b, "field", c.Field)
-		attr(&b, "op", c.Op)
-		attr(&b, "value", c.Value)
-		attr(&b, "starterField", c.StarterField)
-		attr(&b, "variable", c.Variable)
-		if len(c.Values) == 0 {
-			b.WriteString("/>")
-			continue
-		}
+	}
+	for _, r := range m.Rules {
+		b.WriteString("<metis:rule")
+		attr(&b, "name", r.Name)
 		b.WriteString(">")
-		for _, v := range c.Values {
-			b.WriteString("<metis:value>")
-			if err := xml.EscapeText(&b, []byte(v)); err != nil {
+		for _, w := range r.When {
+			if (w.Variable == "") == (w.Starter == "") || w.Op == "" {
+				return "", errors.New("metis: a RequestCondition needs a test and one of a variable or a starter field")
+			}
+			b.WriteString("<metis:when")
+			attr(&b, "variable", w.Variable)
+			attr(&b, "starter", w.Starter)
+			attr(&b, "op", w.Op)
+			attr(&b, "value", w.Value)
+			attr(&b, "to", w.To)
+			if err := closeWithValues(&b, "metis:when", w.Values); err != nil {
 				return "", err
 			}
-			b.WriteString("</metis:value>")
 		}
-		b.WriteString("</metis:where>")
+		if err := writeWhere(&b, r.Where); err != nil {
+			return "", err
+		}
+		b.WriteString("</metis:rule>")
 	}
 	b.WriteString("</metis:match>")
 	return b.String(), nil
+}
+
+func writeWhere(b *bytes.Buffer, where []MatchCondition) error {
+	for _, c := range where {
+		if c.Field == "" || c.Op == "" {
+			return errors.New("metis: a MatchCondition needs a field and a test")
+		}
+		b.WriteString("<metis:where")
+		attr(b, "field", c.Field)
+		attr(b, "op", c.Op)
+		attr(b, "value", c.Value)
+		attr(b, "starterField", c.StarterField)
+		attr(b, "variable", c.Variable)
+		attr(b, "to", c.To)
+		if c.Levels != 0 {
+			attr(b, "levels", strconv.Itoa(c.Levels))
+		}
+		if err := closeWithValues(b, "metis:where", c.Values); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// closeWithValues ends an element opened without its ">", with values as
+// its <metis:value> children.
+func closeWithValues(b *bytes.Buffer, name string, values []string) error {
+	if len(values) == 0 {
+		b.WriteString("/>")
+		return nil
+	}
+	b.WriteString(">")
+	for _, v := range values {
+		b.WriteString("<metis:value>")
+		if err := xml.EscapeText(b, []byte(v)); err != nil {
+			return err
+		}
+		b.WriteString("</metis:value>")
+	}
+	b.WriteString("</" + name + ">")
+	return nil
 }
 
 func attr(b *bytes.Buffer, name, value string) {
@@ -140,21 +250,50 @@ func peopleMatchOf(e flowElement) *PeopleMatch {
 				StarterDetails:  m.StarterDetails,
 				IncludeStarter:  m.IncludeStarter,
 				ExcludeDeciders: m.ExcludeDeciders,
+				Pick:            m.Pick,
+				Team:            m.Team,
+				EscalateAfter:   m.EscalateAfter,
+				SkipAway:        m.SkipAway,
 			}
-			for _, w := range m.Children {
-				if w.XMLName.Local != "where" {
-					continue
-				}
-				c := MatchCondition{Field: w.Field, Op: w.Op, Value: w.Value, StarterField: w.StarterField, Variable: w.Variable}
-				for _, v := range w.Children {
-					if v.XMLName.Local == "value" {
-						c.Values = append(c.Values, strings.TrimSpace(v.Text))
+			for _, child := range m.Children {
+				switch child.XMLName.Local {
+				case "where":
+					rule.Where = append(rule.Where, matchConditionOf(child))
+				case "rule":
+					r := MatchRule{Name: child.Name}
+					for _, part := range child.Children {
+						switch part.XMLName.Local {
+						case "when":
+							r.When = append(r.When, RequestCondition{
+								Variable: part.Variable, Starter: part.Starter, Op: part.Op,
+								Value: part.Value, To: part.To, Values: valuesOf(part),
+							})
+						case "where":
+							r.Where = append(r.Where, matchConditionOf(part))
+						}
 					}
+					rule.Rules = append(rule.Rules, r)
 				}
-				rule.Where = append(rule.Where, c)
 			}
 			return rule
 		}
 	}
 	return nil
+}
+
+func matchConditionOf(w flowElement) MatchCondition {
+	return MatchCondition{
+		Field: w.Field, Op: w.Op, Value: w.Value, StarterField: w.StarterField,
+		Variable: w.Variable, To: w.To, Levels: w.Levels, Values: valuesOf(w),
+	}
+}
+
+func valuesOf(e flowElement) []string {
+	var out []string
+	for _, v := range e.Children {
+		if v.XMLName.Local == "value" {
+			out = append(out, strings.TrimSpace(v.Text))
+		}
+	}
+	return out
 }
