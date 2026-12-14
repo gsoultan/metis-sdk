@@ -18,6 +18,10 @@ const (
 	HeldWorkRelease = "release"
 	// HeldWorkHandOver gives them to the one account named in To.
 	HeldWorkHandOver = "hand_over"
+	// HeldWorkOfferAgain offers each to whoever its step's rule finds now;
+	// a task whose step names no rule is released. It needs an engine with
+	// POST /api/v1/tasks/{id}/offer-again.
+	HeldWorkOfferAgain = "offer_again"
 )
 
 // HeldWork says what deactivating a person does with the tasks they hold.
@@ -72,6 +76,9 @@ type Participant struct {
 	// candidate groups are matched against. Empty from an engine older than
 	// the one with PUT /api/v1/participants/{id}/groups.
 	Groups []string `json:"groups,omitempty"`
+	// Away is a time they are away, when one is set. See
+	// [Client.SetParticipantAway].
+	Away *Away `json:"away,omitempty"`
 }
 
 // ListParticipants lists a project's People.
@@ -142,6 +149,9 @@ type TeamsChange struct {
 	Groups []string `json:"groups"`
 	// Created counts the teams the project did not have before.
 	Created int `json:"created"`
+	// TeamWork is what was done with the tasks they held through a team
+	// they left, when [Client.SetParticipantTeamsMovingWork] asked.
+	TeamWork *ActivationResult `json:"team_work,omitempty"`
 }
 
 // SetParticipantTeams makes a person's teams exactly the ones named. Teams
@@ -157,12 +167,31 @@ func (c *Client) SetParticipantTeams(ctx context.Context, projectID, participant
 	if projectID == "" || participantID == "" {
 		return TeamsChange{}, errors.New("metis: SetParticipantTeams needs a project ID and a participant ID")
 	}
+	return c.setTeams(ctx, projectID, participantID, teams, nil)
+}
+
+// SetParticipantTeamsMovingWork is [Client.SetParticipantTeams] that also
+// does what work says with the open tasks the person holds through a team
+// they leave: offered to that team. Their other tasks stay. A move needs a
+// reason; a plan that cannot be carried out changes nothing.
+//
+//	change, err := client.SetParticipantTeamsMovingWork(ctx, projectID, rinaID, []string{"payroll"},
+//		metis.HeldWork{Do: metis.HeldWorkOfferAgain, Reason: "Rina left approvers"})
+func (c *Client) SetParticipantTeamsMovingWork(ctx context.Context, projectID, participantID string, teams []string, work HeldWork) (TeamsChange, error) {
+	if projectID == "" || participantID == "" {
+		return TeamsChange{}, errors.New("metis: SetParticipantTeamsMovingWork needs a project ID and a participant ID")
+	}
+	return c.setTeams(ctx, projectID, participantID, teams, &work)
+}
+
+func (c *Client) setTeams(ctx context.Context, projectID, participantID string, teams []string, work *HeldWork) (TeamsChange, error) {
 	if teams == nil {
 		teams = []string{}
 	}
 	body := struct {
-		Groups []string `json:"groups"`
-	}{Groups: teams}
+		Groups []string  `json:"groups"`
+		Work   *HeldWork `json:"work,omitempty"`
+	}{Groups: teams, Work: work}
 	var out TeamsChange
 	path := "/api/v1/participants/" + url.PathEscape(participantID) + "/groups?" + url.Values{"project_id": {projectID}}.Encode()
 	err := c.do(ctx, http.MethodPut, path, body, &out)

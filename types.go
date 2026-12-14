@@ -405,6 +405,9 @@ type AuditEntry struct {
 	Message   string    `json:"message"`
 	Narrative string    `json:"narrative,omitempty"`
 	CreatedAt time.Time `json:"created_at,omitzero"`
+	// Data is the entry's details as the engine keeps them: for
+	// "people_matched", the usernames, rule_number, rule_name and tried.
+	Data map[string]any `json:"data,omitempty"`
 }
 
 // UnmarshalJSON reads an entry as the server writes it.
