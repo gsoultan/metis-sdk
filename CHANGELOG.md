@@ -23,7 +23,9 @@ while the major version is 0 the API may still move.
 
 ### Added
 
-- **An organization's people and groups.** `ListOrganizationGroups`,
+- **An organization's people and groups.** `CreateOrganizationGroup` and
+  `DeleteOrganizationGroup` make and remove a group for the whole
+  organization. `ListOrganizationGroups`,
   `ChangeOrganizationGroup` (nest a group or set its kind),
   `OrganizationGroupMembers`, `SetOrganizationGroupMember` (member or head,
   and the person's main group) and `RemoveOrganizationGroupMember` manage

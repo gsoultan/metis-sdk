@@ -106,3 +106,26 @@ func TestDeleteOrganizationPerson(t *testing.T) {
 		t.Error("no person was accepted")
 	}
 }
+
+// A group is made for the organization and deleted again.
+func TestCreateAndDeleteOrganizationGroup(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("POST /api/v1/organizations/org-1/people-groups", 200, `{"group":{"id":"g-9","name":"Board","kind":"Division","members":0,"heads":[]}}`)
+	f.respond("DELETE /api/v1/organizations/org-1/people-groups/g-9", 200, `{}`)
+	group, err := client.CreateOrganizationGroup(t.Context(), "org-1", NewGroup{Name: "Board", Kind: "Division"})
+	if err != nil || group.ID != "g-9" || group.ProjectID != "" {
+		t.Fatalf("group = %+v, %v", group, err)
+	}
+	if body := f.last().Body; body["name"] != "Board" || body["kind"] != "Division" || body["parent_id"] != nil {
+		t.Errorf("body = %v", body)
+	}
+	if err := client.DeleteOrganizationGroup(t.Context(), "org-1", "g-9"); err != nil {
+		t.Fatal(err)
+	}
+	if f.last().Method != http.MethodDelete {
+		t.Errorf("deleted with %s", f.last().Method)
+	}
+	if _, err := client.CreateOrganizationGroup(t.Context(), "org-1", NewGroup{}); err == nil {
+		t.Error("a group with no name was accepted")
+	}
+}

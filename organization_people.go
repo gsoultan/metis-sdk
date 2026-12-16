@@ -44,6 +44,17 @@ type GroupChange struct {
 	ToTop bool `json:"to_top,omitempty"`
 }
 
+// NewGroup is a group to make for the whole organization.
+type NewGroup struct {
+	// Name is what a process names in its candidate groups. No other group
+	// of the organization may have it.
+	Name        string `json:"name"`
+	Kind        string `json:"kind,omitempty"`
+	Description string `json:"description,omitempty"`
+	// ParentID is the group it sits in; empty for the top.
+	ParentID string `json:"parent_id,omitempty"`
+}
+
 // GroupMember is a person's part in one group.
 type GroupMember struct {
 	Person PersonRef `json:"person"`
@@ -117,6 +128,34 @@ func (c *Client) ListOrganizationGroups(ctx context.Context, organizationID stri
 	}
 	err := c.do(ctx, http.MethodGet, organizationPath(organizationID, "/people-groups"), nil, &out)
 	return out.Groups, err
+}
+
+// CreateOrganizationGroup makes a group that belongs to the organization and
+// no one project, so every project of it can name the group. A name any of
+// the organization's groups already has is refused.
+func (c *Client) CreateOrganizationGroup(ctx context.Context, organizationID string, group NewGroup) (OrganizationGroup, error) {
+	if organizationID == "" {
+		return OrganizationGroup{}, errors.New("metis: CreateOrganizationGroup needs an organization ID")
+	}
+	if group.Name == "" {
+		return OrganizationGroup{}, errors.New("metis: CreateOrganizationGroup needs a name")
+	}
+	var out struct {
+		Group OrganizationGroup `json:"group"`
+	}
+	err := c.do(ctx, http.MethodPost, organizationPath(organizationID, "/people-groups"), group, &out)
+	return out.Group, err
+}
+
+// DeleteOrganizationGroup removes one of the organization's groups. The
+// groups inside it move up and its memberships end. It is refused while a
+// project's people scope gives work to the group or a task waiting to be
+// claimed is offered to it.
+func (c *Client) DeleteOrganizationGroup(ctx context.Context, organizationID, groupID string) error {
+	if organizationID == "" || groupID == "" {
+		return errors.New("metis: DeleteOrganizationGroup needs an organization ID and a group ID")
+	}
+	return c.do(ctx, http.MethodDelete, organizationPath(organizationID, "/people-groups/"+url.PathEscape(groupID)), nil, nil)
 }
 
 // ChangeOrganizationGroup moves a group or sets its kind, and returns it as
