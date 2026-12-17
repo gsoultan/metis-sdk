@@ -38,6 +38,11 @@ while the major version is 0 the API may still move.
   because removing someone from a project now only takes them off that
   project.
 
+- **Route a step by group.** `MatchGroup` and `MatchGroupRole` conditions
+  with `MatchInGroup`, `MatchInOrInside`, `MatchHeadOf` and
+  `MatchHeadOfStarters` name people by the organization's groups, such as the
+  head of the starter's division.
+
 - **`GetPeopleScope` and `SetPeopleScope`** read and change which of the
   organization's people a project can give work to: `PeopleScopeEveryone`,
   `PeopleScopeGroups` (chosen groups and the groups inside them, plus people
