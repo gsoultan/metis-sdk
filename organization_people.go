@@ -250,3 +250,49 @@ func (c *Client) DeleteOrganizationPerson(ctx context.Context, organizationID, p
 	}
 	return c.do(ctx, http.MethodDelete, organizationPath(organizationID, "/people/"+url.PathEscape(personID)), nil, nil)
 }
+
+// PeopleMerge names records that are one person: Keep stays, and the records
+// in Merge are folded into it. They must all have Keep's username.
+type PeopleMerge struct {
+	Keep  string   `json:"keep"`
+	Merge []string `json:"merge"`
+}
+
+// PeopleMergeResult says what a merge does, or did.
+type PeopleMergeResult struct {
+	Kept   PersonRef   `json:"kept"`
+	Merged []PersonRef `json:"merged"`
+	// Filled names what the kept record had empty and takes from a merged
+	// one: "display_name", "email", "external_id", "password" or
+	// "field:<key>".
+	Filled []string `json:"filled"`
+	// Dropped names what a merged record had that differs from the kept one
+	// and is not kept. Merging loses these values.
+	Dropped []string `json:"dropped"`
+	// Projects counts the projects that now list the kept record.
+	Projects int `json:"projects"`
+	// Groups counts the group memberships moved to the kept record.
+	Groups int `json:"groups"`
+	// Devices and APIKeys count the sign-in devices and API keys moved.
+	Devices int `json:"devices"`
+	APIKeys int `json:"api_keys"`
+	// Applied is false for a dry run.
+	Applied bool `json:"applied"`
+}
+
+// MergeOrganizationPeople folds records that are one person into the one to
+// keep. With dryRun it changes nothing and reports what the merge would do,
+// so it can be shown before it is made. Later imports of a merged record
+// land on the kept one.
+func (c *Client) MergeOrganizationPeople(ctx context.Context, organizationID string, merge PeopleMerge, dryRun bool) (PeopleMergeResult, error) {
+	if organizationID == "" || merge.Keep == "" || len(merge.Merge) == 0 {
+		return PeopleMergeResult{}, errors.New("metis: MergeOrganizationPeople needs an organization ID, a record to keep and records to merge")
+	}
+	path := organizationPath(organizationID, "/people/merge")
+	if dryRun {
+		path += "?dry_run=true"
+	}
+	var out PeopleMergeResult
+	err := c.do(ctx, http.MethodPost, path, merge, &out)
+	return out, err
+}

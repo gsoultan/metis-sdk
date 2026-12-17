@@ -32,6 +32,8 @@ while the major version is 0 the API may still move.
   divisions, departments and teams for the whole organization.
   `ListOrganizationPeople` pages the organization's people with their groups.
   `FindDuplicatePeople` lists records that are probably one person.
+  `MergeOrganizationPeople` folds such records into the one to keep, with a
+  dry run that shows what moves and which differing values are lost.
   `DeleteOrganizationPerson` deletes a person from every project at once,
   because removing someone from a project now only takes them off that
   project.

@@ -129,3 +129,28 @@ func TestCreateAndDeleteOrganizationGroup(t *testing.T) {
 		t.Error("a group with no name was accepted")
 	}
 }
+
+// A dry run says so in the query, sends both sides and reads the plan back.
+func TestMergeOrganizationPeople(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("POST /api/v1/organizations/org-1/people/merge", 200, `{"kept":{"id":"p-1","username":"rina"},
+		"merged":[{"id":"p-2","username":"rina"}],"filled":["email"],"dropped":["display_name"],
+		"projects":2,"groups":1,"devices":0,"api_keys":1,"applied":false}`)
+	result, err := client.MergeOrganizationPeople(t.Context(), "org-1", PeopleMerge{Keep: "p-1", Merge: []string{"p-2"}}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := f.last()
+	if last.Method != http.MethodPost || last.Query.Get("dry_run") != "true" {
+		t.Errorf("sent %s %s?%s", last.Method, last.Path, last.Query.Encode())
+	}
+	if last.Body["keep"] != "p-1" {
+		t.Errorf("body = %v", last.Body)
+	}
+	if result.Applied || result.Kept.ID != "p-1" || len(result.Merged) != 1 || result.Filled[0] != "email" || result.APIKeys != 1 {
+		t.Errorf("result = %+v", result)
+	}
+	if _, err := client.MergeOrganizationPeople(t.Context(), "org-1", PeopleMerge{Keep: "p-1"}, false); err == nil {
+		t.Error("nothing to merge was accepted")
+	}
+}
