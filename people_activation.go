@@ -143,6 +143,29 @@ func (c *Client) SetParticipantActive(ctx context.Context, projectID, participan
 	return out.Result, err
 }
 
+// RemoveParticipant takes a person off one project's list of People.
+//
+// A person is the organization's, not a project's, so removing them never
+// deletes them: they stay in the organization's People, for the other
+// projects that reach them and for any project that picks them later.
+// Deleting a person is the organization's call, through
+// DELETE /api/v1/organizations/{id}/people/{person}.
+//
+// A project that reaches the person through its groups or through everyone
+// cannot take them out this way, and the server refuses with [IsInvalid]:
+// change the project's people scope ([Client.SetPeopleScope]) instead. A
+// person the project does not have answers [IsNotFound].
+//
+// It needs the designer role or above. Before metis v1.1.0 the server
+// deleted the person's record for every project instead.
+func (c *Client) RemoveParticipant(ctx context.Context, projectID, participantID string) error {
+	if projectID == "" || participantID == "" {
+		return errors.New("metis: RemoveParticipant needs a project ID and a participant ID")
+	}
+	path := "/api/v1/participants/" + url.PathEscape(participantID) + "?" + url.Values{"project_id": {projectID}}.Encode()
+	return c.do(ctx, http.MethodDelete, path, nil, nil)
+}
+
 // TeamsChange is what SetParticipantTeams did.
 type TeamsChange struct {
 	// Groups is the person's teams afterwards, alphabetically.

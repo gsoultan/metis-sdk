@@ -118,3 +118,24 @@ func TestParticipantsCarryTheirTeams(t *testing.T) {
 		t.Fatalf("people = %+v, %v", people, err)
 	}
 }
+
+// Removing a person asks for one project, and the server's refusal to take
+// out somebody the people scope reaches comes back as invalid.
+func TestRemoveParticipantTakesThemOffOneProject(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("DELETE /api/v1/participants/p-1", 200, `{}`)
+	if err := client.RemoveParticipant(t.Context(), "proj-1", "p-1"); err != nil {
+		t.Fatalf("remove: %v", err)
+	}
+	if last := f.last(); last.Method != http.MethodDelete || last.Query.Get("project_id") != "proj-1" {
+		t.Errorf("sent %s %s?%s", last.Method, last.Path, last.Query.Encode())
+	}
+
+	f.respond("DELETE /api/v1/participants/p-2", 400, `{"error":"this project gives work to budi through its people scope, not its list"}`)
+	if err := client.RemoveParticipant(t.Context(), "proj-1", "p-2"); !IsInvalid(err) {
+		t.Errorf("err = %v, want invalid", err)
+	}
+	if err := client.RemoveParticipant(t.Context(), "", "p-1"); err == nil {
+		t.Error("no error without a project")
+	}
+}

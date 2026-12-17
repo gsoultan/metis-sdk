@@ -23,6 +23,11 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **`RemoveParticipant`** takes a person off one project's People
+  (`DELETE /api/v1/participants/{id}`). From metis v1.1.0 that never deletes
+  them: they stay in the organization's People for the other projects. A
+  person the project reaches through its people scope is refused as invalid;
+  change the scope instead.
 - **`GetPeopleScope` and `SetPeopleScope`** read and change which of the
   organization's people a project can give work to: `PeopleScopeEveryone`,
   `PeopleScopeGroups` (chosen groups and the groups inside them, plus people
