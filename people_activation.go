@@ -149,7 +149,7 @@ func (c *Client) SetParticipantActive(ctx context.Context, projectID, participan
 // deletes them: they stay in the organization's People, for the other
 // projects that reach them and for any project that picks them later.
 // Deleting a person is the organization's call, through
-// DELETE /api/v1/organizations/{id}/people/{person}.
+// [Client.DeleteOrganizationPerson].
 //
 // A project that reaches the person through its groups or through everyone
 // cannot take them out this way, and the server refuses with [IsInvalid]:
