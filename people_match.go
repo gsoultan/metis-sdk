@@ -23,6 +23,23 @@ const (
 	MatchFromVariable  = "from_variable"   // the field holds the value of the run's variable named in Variable
 )
 
+// The tests a [MatchCondition] makes of the organization's groups. Field is
+// MatchGroup or MatchGroupRole and Value names a group: the head of the
+// starter's division is
+// {Field: MatchGroupRole, Op: MatchHeadOfStarters, Value: "Division"}.
+// A group with no head is answered by the head of the group above it, and
+// the starter is passed over for the head above them unless the match
+// includes the starter.
+const (
+	MatchGroup     = "group"      // the Field of a test of the groups a person is in
+	MatchGroupRole = "group_role" // the Field of a test of what a person is in a group
+
+	MatchInGroup        = "in"               // the person is in the group Value itself
+	MatchInOrInside     = "in_or_inside"     // the person is in Value or a group inside it
+	MatchHeadOf         = "head_of"          // the person heads the group Value
+	MatchHeadOfStarters = "head_of_starters" // the person heads the starter's main group, or with Value a kind, the nearest group of that kind above it
+)
+
 // How a [PeopleMatch] with several rules picks.
 const (
 	// PickFirst offers the task to the people the first rule that is for
