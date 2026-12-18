@@ -23,6 +23,14 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **Sharing a person with another organization.** `SharePerson` shares one
+  of an organization's people with another organization, which sees them
+  only after `AcceptPersonShare`. `ListPersonShares` lists the outgoing and
+  incoming shares, and `EndPersonShare` ends one from either side (with a dry
+  run that counts the groups and project lists the person leaves).
+  `OrganizationPerson.SharedFrom` names a shared person's home organization,
+  and their `ProjectID` is empty.
+
 - **`RemoveParticipant`** takes a person off one project's People
   (`DELETE /api/v1/participants/{id}`). From metis v1.1.0 that never deletes
   them: they stay in the organization's People for the other projects. A

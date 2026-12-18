@@ -74,12 +74,16 @@ type OrganizationPerson struct {
 	Email       string `json:"email,omitempty"`
 	ExternalID  string `json:"external_id,omitempty"`
 	Active      bool   `json:"active"`
-	// ProjectID is the project the person was made in.
-	ProjectID string `json:"project_id"`
+	// ProjectID is the project the person was made in. It is empty for a
+	// person another organization shares.
+	ProjectID string `json:"project_id,omitempty"`
 	// Groups are the IDs of the groups the person is in; MainGroup is the one
 	// marked main, if any.
 	Groups    []string `json:"groups"`
 	MainGroup string   `json:"main_group,omitempty"`
+	// SharedFrom is set for a person whose home is another organization that
+	// shares them with this one.
+	SharedFrom *OrganizationRef `json:"shared_from,omitempty"`
 }
 
 // DuplicatePeople is a set of an organization's person records that are
