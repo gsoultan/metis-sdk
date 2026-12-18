@@ -23,6 +23,12 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **`RemoveParticipant`** takes a person off one project's People
+  (`DELETE /api/v1/participants/{id}`). From metis v1.1.0 that never deletes
+  them: they stay in the organization's People for the other projects. A
+  person the project reaches through its people scope is refused as invalid;
+  change the scope instead.
+
 - **An organization's people and groups.** `CreateOrganizationGroup` and
   `DeleteOrganizationGroup` make and remove a group for the whole
   organization. `ListOrganizationGroups`,
