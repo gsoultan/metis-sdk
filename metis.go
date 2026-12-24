@@ -54,6 +54,12 @@ func WithHTTPClient(h *http.Client) Option {
 
 // WithToken supplies a token obtained elsewhere, instead of calling Login.
 // Useful when the token comes from a secret store rather than a password.
+//
+// For a program the token is its organization's integration API key
+// (`mik_…`), which an administrator of the organization makes in the web app
+// under the organization's API keys tab. A staff sign-in token works too, until
+// it expires. A person's own key (`mpk_…`) goes to [WithPersonToken] instead:
+// sent with WithToken, the staff routes refuse it.
 func WithToken(token string) Option {
 	return func(c *Client) { c.token = token; c.person = false }
 }
@@ -201,8 +207,9 @@ func IsServerError(err error) bool {
 // A server that asks staff for a code from an authenticator app answers a
 // correct password with a [*SecondFactorError] rather than a session; the
 // error matches [ErrSecondFactorRequired]. Pass its Challenge and the code
-// to [Client.LoginWithCode]. Programs that run unattended use an API key
-// instead, with [WithToken], and are never asked for a code.
+// to [Client.LoginWithCode]. Programs that run unattended use their
+// organization's integration API key instead, with [WithToken], and are never
+// asked for a code.
 func (c *Client) Login(ctx context.Context, username, password string) error {
 	var out signInAnswer
 	err := c.do(ctx, http.MethodPost, "/api/v1/login", map[string]string{
