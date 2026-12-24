@@ -783,6 +783,23 @@ up, err := client.Managers(ctx, projectID, danaID, "reports_to")                
 `{Field: metis.MatchUsername, Op: metis.MatchSameAsStarter, StarterField: "reports_to", Levels: 2}`
 is the starter's manager's manager.
 
+**Units, positions and work roles.** An organization's groups are its units.
+A person holds a position in each unit they sit in, with its own title, whom
+they report to and optional dates, and holds work roles such as Approver,
+which grant no access. A rule tests them without the project defining a
+field: `metis.MatchTitle`, `metis.MatchRoles` and `metis.MatchReportsTo`
+(the manager of the main position).
+
+```go
+err = client.SetOrganizationGroupPosition(ctx, orgID, financeID, danaID,
+	metis.Position{Title: "Accountant", ReportsToID: agusID, Main: true})
+_, err = client.CreateWorkRole(ctx, orgID, "Approver", "")
+_, err = client.SetPersonWorkRoles(ctx, orgID, hanaID, []string{"Approver"})
+approvers := metis.PeopleMatch{Where: []metis.MatchCondition{{Field: metis.MatchRoles, Op: metis.MatchIs, Value: "Approver"}}}
+```
+
+These need an engine with `/api/v1/organizations/{id}/people-roles`.
+
 ## External-task workers
 
 A `Worker` is how your own service performs a step of someone else's process:

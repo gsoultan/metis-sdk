@@ -23,6 +23,17 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **Positions and work roles.** `SetOrganizationGroupPosition` sets a
+  person's position in a group with a `Position`: role, main, title, whom
+  they report to and `ValidFrom`/`ValidUntil`; `SetOrganizationGroupMember`
+  still sets the role and main alone. `GroupMember` and the new
+  `PersonPosition` on `OrganizationPerson.Positions` carry the title,
+  `ReportsTo`, the dates and `Held`. `ListWorkRoles`, `CreateWorkRole`,
+  `ChangeWorkRole`, `DeleteWorkRole` and `SetPersonWorkRoles` manage the
+  work roles an organization gives its people, listed on
+  `OrganizationPerson.Roles`. `MatchTitle`, `MatchRoles` and
+  `MatchReportsTo` name the details a rule tests without a person field.
+
 - **Sharing a person with another organization.** `SharePerson` shares one
   of an organization's people with another organization, which sees them
   only after `AcceptPersonShare`. `ListPersonShares` lists the outgoing and
