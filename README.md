@@ -724,6 +724,21 @@ another organization, may have its own `u-7`, and that is somebody else. A
 `postgres` source needs the Query author role. These need a server with
 `POST /api/v1/participants/import/check`; an older one answers `IsNotFound`.
 
+**Where people sit, from your directory.** Map `unit`, `title`, `reports_to`
+and `roles` (`metis.MapUnit`…) and each person is given a main position in that
+unit with that title and manager, and those work roles. A later sync moves or
+ends what an earlier one gave and leaves what was given by hand. A unit,
+manager or role the organization lacks changes nothing and is in `Notes`. A
+saved source can be synced now, whole or for one person:
+
+```go
+done, err := client.SyncParticipantSource(ctx, sourceID)        // done.Moved, done.Changes, done.Notes
+one, err := client.SyncPersonFromSource(ctx, sourceID, "dewi")  // nobody else is touched
+```
+
+A person read back has `SyncedFrom`, `SyncedAt` and `DirectoryRoles`. These
+need an engine with `POST /api/v1/participant-sources/{id}/people/{username}/sync`.
+
 **Facts about your people.** A project keeps its own person fields, such as
 department, location and grade, and a process can route work by them. Define
 them, then set each person's values by hand or map them in an import as

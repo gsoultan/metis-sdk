@@ -104,6 +104,9 @@ type PersonPosition struct {
 	ValidFrom  *time.Time `json:"valid_from,omitempty"`
 	ValidUntil *time.Time `json:"valid_until,omitempty"`
 	Held       bool       `json:"held"`
+	// FromDirectory marks a position a directory sync gave: the next sync
+	// moves or ends it.
+	FromDirectory bool `json:"from_directory,omitempty"`
 }
 
 // OrganizationPerson is one of an organization's people with the groups they
