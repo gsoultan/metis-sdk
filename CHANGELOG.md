@@ -29,6 +29,16 @@ while the major version is 0 the API may still move.
   unfinished runs they started). `CleanUpPeople` removes the named ones that
   nothing needs, checking each again, and says why it kept the rest; at most
   `MaxPeopleCleanUp` a call.
+
+- **A person's work in every project that gives it.** `ListPersonProjects`
+  lists the projects that give the signed-in person work (their home
+  project, other projects of their organization that picked them, and
+  projects of organizations they are shared with), each with its
+  organization and `Open` count. `ListPersonProjectTasks` lists one of them.
+  A person's `Inbox` now gathers every such project; against an engine
+  without the list it reads the home project, as before. Reading, claiming
+  and completing a task by ID needed no change.
+
 - **Sharing a person with another organization.** `SharePerson` shares one
   of an organization's people with another organization, which sees them
   only after `AcceptPersonShare`. `ListPersonShares` lists the outgoing and
