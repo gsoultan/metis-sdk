@@ -21,7 +21,7 @@ import (
 //
 //   - [Client.LoginPerson], with the person's project, username and password.
 //   - One of the person's API keys, made with [Client.CreatePersonAPIKey] and
-//     passed to [WithToken]. This is how a person's own system works their
+//     passed to [WithPersonToken]. This is how a person's own system works their
 //     tasks for them. A key works tasks; it cannot make or revoke keys.
 //
 // Everything here needs a Metis server newer than **v0.5.0**, and People
@@ -99,8 +99,48 @@ func (c *Client) CurrentPerson(ctx context.Context) (*Person, error) {
 // Deprecated: use [Client.Inbox], which works as the person once the client
 // signs in with [Client.LoginPerson] or [WithPersonToken].
 func (c *Client) ListPersonTasks(ctx context.Context, page PageOptions) ([]UserTask, *PageInfo, error) {
+	return c.ListPersonProjectTasks(ctx, "", page)
+}
+
+// PersonProject is a project that gives the signed-in person work: their
+// home project, another project of their organization that picked them, or
+// a project of an organization they are shared with.
+type PersonProject struct {
+	ID           string          `json:"id"`
+	Name         string          `json:"name"`
+	Organization OrganizationRef `json:"organization"`
+	// Home is the project the person signs in to.
+	Home bool `json:"home,omitempty"`
+	// Open counts the tasks they hold there or are offered.
+	Open int `json:"open"`
+}
+
+// ListPersonProjects returns every project that gives the signed-in person
+// work, home first, with how many open tasks each holds for them. Engines
+// before the release that adds it answer 404 ([IsNotFound]).
+func (c *Client) ListPersonProjects(ctx context.Context) ([]PersonProject, error) {
+	var out struct {
+		Projects []PersonProject `json:"projects"`
+	}
+	err := c.do(ctx, http.MethodGet, "/api/v1/people/projects", nil, &out)
+	return out.Projects, err
+}
+
+// ListPersonProjectTasks returns a page of the signed-in person's work in
+// one of the projects [Client.ListPersonProjects] lists; "" is their home
+// project. A project that gives them no work answers 404 ([IsNotFound]).
+// Reading, claiming and completing a task by its ID works whichever of those
+// projects it is in.
+func (c *Client) ListPersonProjectTasks(ctx context.Context, projectID string, page PageOptions) ([]UserTask, *PageInfo, error) {
 	path := "/api/v1/people/tasks"
-	if query := page.query(); len(query) > 0 {
+	query := page.query()
+	if projectID != "" {
+		if query == nil {
+			query = url.Values{}
+		}
+		query.Set("project_id", projectID)
+	}
+	if len(query) > 0 {
 		path += "?" + query.Encode()
 	}
 	// This route writes the page's numbers beside the tasks rather than
@@ -207,7 +247,7 @@ func (c *Client) ListPersonAPIKeys(ctx context.Context) ([]PersonAPIKey, error) 
 // CreatePersonAPIKey makes an API key for the signed-in person and returns it
 // with the secret token that is the key. The token is shown this once: store
 // it where the system that will use it can read it, and pass it to
-// [WithToken] there. It needs the person's sign-in: an API key cannot make
+// [WithPersonToken] there. It needs the person's sign-in: an API key cannot make
 // another.
 //
 // name says which system the key is for, so the person can tell their keys
