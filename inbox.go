@@ -61,12 +61,40 @@ func (c *Client) Inbox(ctx context.Context) ([]UserTask, error) {
 	return out, nil
 }
 
-// personInbox is a person's work, which their own listing already gives as
-// one list.
+// personInbox is a person's work in every project that gives them some:
+// their home project and, from the engine release that lists them, the
+// other projects of their organization that picked them and the projects of
+// organizations they are shared with. An engine without that list answers
+// for the home project alone.
 func (c *Client) personInbox(ctx context.Context) ([]UserTask, error) {
+	projects, err := c.ListPersonProjects(ctx)
+	if IsNotFound(err) {
+		return c.personProjectInbox(ctx, "")
+	}
+	if err != nil {
+		return nil, err
+	}
+	var out []UserTask
+	for _, p := range projects {
+		if p.Open == 0 {
+			continue
+		}
+		tasks, err := c.personProjectInbox(ctx, p.ID)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, tasks...)
+	}
+	slices.SortStableFunc(out, func(a, b UserTask) int { return a.CreatedAt.Compare(b.CreatedAt) })
+	return out, nil
+}
+
+// personProjectInbox is a person's open work in one project; "" is their
+// home project.
+func (c *Client) personProjectInbox(ctx context.Context, projectID string) ([]UserTask, error) {
 	var out []UserTask
 	for page := 1; page <= maxInboxPages; page++ {
-		tasks, info, err := c.ListPersonTasks(ctx, PageOptions{Page: page, PageSize: 100})
+		tasks, info, err := c.ListPersonProjectTasks(ctx, projectID, PageOptions{Page: page, PageSize: 100})
 		if err != nil {
 			return nil, err
 		}
