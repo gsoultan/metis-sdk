@@ -21,7 +21,7 @@ import (
 //
 //   - [Client.LoginPerson], with the person's project, username and password.
 //   - One of the person's API keys, made with [Client.CreatePersonAPIKey] and
-//     passed to [WithToken]. This is how a person's own system works their
+//     passed to [WithPersonToken]. This is how a person's own system works their
 //     tasks for them. A key works tasks; it cannot make or revoke keys.
 //
 // Everything here needs a Metis server newer than **v0.5.0**, and People
@@ -247,7 +247,7 @@ func (c *Client) ListPersonAPIKeys(ctx context.Context) ([]PersonAPIKey, error) 
 // CreatePersonAPIKey makes an API key for the signed-in person and returns it
 // with the secret token that is the key. The token is shown this once: store
 // it where the system that will use it can read it, and pass it to
-// [WithToken] there. It needs the person's sign-in: an API key cannot make
+// [WithPersonToken] there. It needs the person's sign-in: an API key cannot make
 // another.
 //
 // name says which system the key is for, so the person can tell their keys

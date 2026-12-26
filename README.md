@@ -118,6 +118,20 @@ If the token comes from a secret store rather than a password, skip `Login`:
 client := metis.NewClient(baseURL, metis.WithToken(os.Getenv("METIS_TOKEN")))
 ```
 
+For a program, that token is its organization's **integration API key**
+(`mik_…`). An administrator of the organization makes one in the web app,
+under **Organizations → (the organization) → API keys**, choosing the roles it
+acts with and when it expires. The key is shown once. It acts in that
+organization alone, can never hold the administrator role, and is never asked
+for an authenticator code. Integration keys are served by metis-server when the
+engine runs in its process, which is how metis-server runs unless
+`METIS_ENGINE_URL` is set.
+
+A person's sign-in token also works with `WithToken`, but it expires (after 24
+hours on the engine), so it suits a quick test, not a program. A key a person
+made for their own tasks (`mpk_…`) goes to `WithPersonToken` instead; see
+[People](#people).
+
 ### Servers that ask for a code
 
 A server that asks staff for a code from an authenticator app answers
@@ -136,8 +150,8 @@ if errors.As(err, &sf) && sf.Step == metis.SecondFactorCode {
 A recovery code works in place of the app's code, once. If `Step` is
 `metis.SecondFactorEnrol`, the account has no app yet; it sets one up by
 signing in to the web app. A program that runs unattended should not sign in
-with a person's password at all: give it an API key with `WithToken`, which is
-never asked for a code.
+with a person's password at all: give it its organization's integration API key
+(`mik_…`) with `WithToken`, which is never asked for a code.
 
 `WithHTTPClient` replaces the underlying `*http.Client` for custom TLS, proxies,
 or instrumentation. Accounts belonging to more than one organization pick one
