@@ -27,7 +27,8 @@ type PeopleSource struct {
 	Query string `json:"query,omitempty"`
 
 	// Mapping names your fields the way metis reads them, keyed by metis's
-	// name: external_id, username, display_name, email, groups, active. A
+	// name: external_id, username, display_name, email, groups, active, and
+	// where a person sits: unit, title, reports_to, roles ([MapUnit]). A
 	// nested JSON field is named by its path, "profile.full_name". A field
 	// not mapped is read under metis's own name. A person field is mapped
 	// as "field.<key>", such as "field.department"; only the fields mapped
@@ -49,12 +50,18 @@ type ImportProblem struct {
 
 // PeopleImport is what [Client.ImportPeople] did.
 type PeopleImport struct {
-	Created    int             `json:"created"`
-	Updated    int             `json:"updated"`
-	Unchanged  int             `json:"unchanged"`
-	Renamed    int             `json:"renamed"`
-	TasksMoved int             `json:"tasks_moved"`
-	Groups     int             `json:"groups"`
+	Created    int `json:"created"`
+	Updated    int `json:"updated"`
+	Unchanged  int `json:"unchanged"`
+	Renamed    int `json:"renamed"`
+	TasksMoved int `json:"tasks_moved"`
+	Groups     int `json:"groups"`
+	// Moved, Changes and Notes report where people were placed, when the
+	// mapping names a unit, title, manager or roles (see [MapUnit]).
+	Moved      int             `json:"moved,omitempty"`
+	Changes    []ImportChange  `json:"changes,omitempty"`
+	ChangesCut bool            `json:"changes_cut,omitempty"`
+	Notes      []ImportProblem `json:"notes,omitempty"`
 	Problems   []ImportProblem `json:"problems,omitempty"`
 }
 

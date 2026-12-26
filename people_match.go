@@ -54,6 +54,19 @@ const (
 // {Field: MatchUsername, Op: MatchSameAsStarter, StarterField: "reports_to"}.
 const MatchUsername = "username"
 
+// The details every person has without the project defining a field, from
+// their positions and roles. A project that defined its own field under one
+// of these keys keeps reading that field.
+const (
+	// MatchTitle tests the title of every position a person holds now.
+	MatchTitle = "title"
+	// MatchReportsTo is who a person reports to in their main position, by
+	// username.
+	MatchReportsTo = "reports_to"
+	// MatchRoles tests each work role a person holds.
+	MatchRoles = "roles"
+)
+
 // When a [PeopleMatch] reads the starter's details.
 const (
 	// StarterAtStart reads them as the run recorded them when it started.

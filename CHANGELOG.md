@@ -23,6 +23,23 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **Directory placement and syncing one person.** `MapUnit`, `MapTitle`,
+  `MapReportsTo` and `MapRoles` name the mapping keys that place people in a
+  unit with a title, manager and work roles. `SyncParticipantSource` syncs a
+  saved source now and `SyncPersonFromSource` syncs one person; both answer a
+  `SourceSync` with `Moved`, `Changes` and `Notes`, which `PeopleImport` now
+  carries too. `Participant` gains `Roles`, `DirectoryRoles`, `SyncedFrom`
+  and `SyncedAt`, and `PersonPosition` gains `FromDirectory`.
+- **Positions and work roles.** `SetOrganizationGroupPosition` sets a
+  person's position in a group with a `Position`: role, main, title, whom
+  they report to and `ValidFrom`/`ValidUntil`; `SetOrganizationGroupMember`
+  still sets the role and main alone. `GroupMember` and the new
+  `PersonPosition` on `OrganizationPerson.Positions` carry the title,
+  `ReportsTo`, the dates and `Held`. `ListWorkRoles`, `CreateWorkRole`,
+  `ChangeWorkRole`, `DeleteWorkRole` and `SetPersonWorkRoles` manage the
+  work roles an organization gives its people, listed on
+  `OrganizationPerson.Roles`. `MatchTitle`, `MatchRoles` and
+  `MatchReportsTo` name the details a rule tests without a person field.
 - **A person's work in every project that gives it.** `ListPersonProjects`
   lists the projects that give the signed-in person work (their home
   project, other projects of their organization that picked them, and
