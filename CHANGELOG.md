@@ -23,6 +23,12 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **Former names.** `RenameOrganizationGroup` (and `GroupChange.Name`)
+  renames a unit; its old name, and the old username of a person an import or
+  a sync renamed, stay theirs as `FormerNames` on `OrganizationGroup` and
+  `OrganizationPerson`, so processes naming them still reach them.
+  `ForgetGroupFormerName` and `ForgetPersonFormerName` let one go.
+
 - **Cleaning up People nothing needs.** `ListPersonUsage` lists a
   project's people, each with what still needs them (open tasks, live process
   models and decision tables that name them, people who report to them,

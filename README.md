@@ -850,6 +850,18 @@ approvers := metis.PeopleMatch{Where: []metis.MatchCondition{{Field: metis.Match
 
 These need an engine with `/api/v1/organizations/{id}/people-roles`.
 
+**Renaming a unit or a person.** A unit renamed, or a person an import or a
+sync renames, keeps the old name as a former name. Processes written against
+it still reach them, and nobody else can be given it until it is forgotten.
+
+```go
+unit, err := client.RenameOrganizationGroup(ctx, orgID, financeID, "Treasury") // unit.FormerNames is ["Finance"]
+err = client.ForgetGroupFormerName(ctx, orgID, financeID, "Finance")             // "Finance" now reaches nobody
+err = client.ForgetPersonFormerName(ctx, orgID, personID, "margaret")
+```
+
+These need an engine with `/api/v1/organizations/{id}/people-groups/{group}/former-names/{name}`.
+
 ## External-task workers
 
 A `Worker` is how your own service performs a step of someone else's process:
