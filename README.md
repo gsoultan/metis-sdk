@@ -759,6 +759,21 @@ done, err := client.CleanUpPeople(ctx, projectID, unused) // done.Removed, done.
 At most `MaxPeopleCleanUp` (500) people a call. These need the designer role
 and a server with `POST /api/v1/participants/clean-up`.
 
+**Where people sit, from your directory.** Map `unit`, `title`, `reports_to`
+and `roles` (`metis.MapUnit`…) and each person is given a main position in that
+unit with that title and manager, and those work roles. A later sync moves or
+ends what an earlier one gave and leaves what was given by hand. A unit,
+manager or role the organization lacks changes nothing and is in `Notes`. A
+saved source can be synced now, whole or for one person:
+
+```go
+done, err := client.SyncParticipantSource(ctx, sourceID)        // done.Moved, done.Changes, done.Notes
+one, err := client.SyncPersonFromSource(ctx, sourceID, "dewi")  // nobody else is touched
+```
+
+A person read back has `SyncedFrom`, `SyncedAt` and `DirectoryRoles`. These
+need an engine with `POST /api/v1/participant-sources/{id}/people/{username}/sync`.
+
 **Facts about your people.** A project keeps its own person fields, such as
 department, location and grade, and a process can route work by them. Define
 them, then set each person's values by hand or map them in an import as
@@ -817,6 +832,23 @@ up, err := client.Managers(ctx, projectID, danaID, "reports_to")                
 
 `{Field: metis.MatchUsername, Op: metis.MatchSameAsStarter, StarterField: "reports_to", Levels: 2}`
 is the starter's manager's manager.
+
+**Units, positions and work roles.** An organization's groups are its units.
+A person holds a position in each unit they sit in, with its own title, whom
+they report to and optional dates, and holds work roles such as Approver,
+which grant no access. A rule tests them without the project defining a
+field: `metis.MatchTitle`, `metis.MatchRoles` and `metis.MatchReportsTo`
+(the manager of the main position).
+
+```go
+err = client.SetOrganizationGroupPosition(ctx, orgID, financeID, danaID,
+	metis.Position{Title: "Accountant", ReportsToID: agusID, Main: true})
+_, err = client.CreateWorkRole(ctx, orgID, "Approver", "")
+_, err = client.SetPersonWorkRoles(ctx, orgID, hanaID, []string{"Approver"})
+approvers := metis.PeopleMatch{Where: []metis.MatchCondition{{Field: metis.MatchRoles, Op: metis.MatchIs, Value: "Approver"}}}
+```
+
+These need an engine with `/api/v1/organizations/{id}/people-roles`.
 
 ## External-task workers
 

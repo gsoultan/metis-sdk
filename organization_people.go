@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"time"
 )
 
 // The parts a person can have in one of an organization's groups.
@@ -55,7 +56,7 @@ type NewGroup struct {
 	ParentID string `json:"parent_id,omitempty"`
 }
 
-// GroupMember is a person's part in one group.
+// GroupMember is a person's position in one group.
 type GroupMember struct {
 	Person PersonRef `json:"person"`
 	// Role is GroupRoleMember or GroupRoleHead.
@@ -63,6 +64,49 @@ type GroupMember struct {
 	// Main says this is the person's main group: the one "the starter's
 	// department" means. A person has at most one in an organization.
 	Main bool `json:"main"`
+	// Title is the person's title in this position, such as Accountant.
+	Title string `json:"title,omitempty"`
+	// ReportsTo is who the person reports to in this position.
+	ReportsTo *PersonRef `json:"reports_to,omitempty"`
+	// ValidFrom and ValidUntil bound when the position is held; nil for no
+	// bound.
+	ValidFrom  *time.Time `json:"valid_from,omitempty"`
+	ValidUntil *time.Time `json:"valid_until,omitempty"`
+	// Held says the person holds the position now. One past ValidUntil is
+	// still listed but no longer counts for who does a task.
+	Held bool `json:"held"`
+}
+
+// Position is what a person's place in a group is set to by
+// [Client.SetOrganizationGroupPosition].
+type Position struct {
+	// Role is GroupRoleMember or GroupRoleHead; empty for a member.
+	Role string `json:"role,omitempty"`
+	// Main makes this the person's only main group in the organization.
+	Main  bool   `json:"main"`
+	Title string `json:"title,omitempty"`
+	// ReportsToID is the ID of the person they report to here: another
+	// person of the organization, never themselves.
+	ReportsToID string     `json:"reports_to_id,omitempty"`
+	ValidFrom   *time.Time `json:"valid_from,omitempty"`
+	ValidUntil  *time.Time `json:"valid_until,omitempty"`
+}
+
+// PersonPosition is one position a person holds, as the organization's
+// people list shows it.
+type PersonPosition struct {
+	GroupID    string     `json:"group_id"`
+	GroupName  string     `json:"group_name"`
+	Head       bool       `json:"head"`
+	Main       bool       `json:"main"`
+	Title      string     `json:"title,omitempty"`
+	ReportsTo  *PersonRef `json:"reports_to,omitempty"`
+	ValidFrom  *time.Time `json:"valid_from,omitempty"`
+	ValidUntil *time.Time `json:"valid_until,omitempty"`
+	Held       bool       `json:"held"`
+	// FromDirectory marks a position a directory sync gave: the next sync
+	// moves or ends it.
+	FromDirectory bool `json:"from_directory,omitempty"`
 }
 
 // OrganizationPerson is one of an organization's people with the groups they
@@ -81,6 +125,11 @@ type OrganizationPerson struct {
 	// marked main, if any.
 	Groups    []string `json:"groups"`
 	MainGroup string   `json:"main_group,omitempty"`
+	// Positions are the positions the person holds in the organization's
+	// groups, by group name.
+	Positions []PersonPosition `json:"positions"`
+	// Roles are the work roles the person holds, by name.
+	Roles []string `json:"roles"`
 	// SharedFrom is set for a person whose home is another organization that
 	// shares them with this one.
 	SharedFrom *OrganizationRef `json:"shared_from,omitempty"`
@@ -195,11 +244,23 @@ func (c *Client) SetOrganizationGroupMember(ctx context.Context, organizationID,
 	if organizationID == "" || groupID == "" || personID == "" {
 		return errors.New("metis: SetOrganizationGroupMember needs an organization ID, a group ID and a person ID")
 	}
-	if role == "" {
-		role = GroupRoleMember
+	return c.SetOrganizationGroupPosition(ctx, organizationID, groupID, personID, Position{Role: role, Main: main})
+}
+
+// SetOrganizationGroupPosition puts a person in a group, or changes their
+// position in it: role, main, title, who they report to and when they hold
+// it. Every field is set as given, so an empty title clears it.
+func (c *Client) SetOrganizationGroupPosition(ctx context.Context, organizationID, groupID, personID string, position Position) error {
+	if organizationID == "" || groupID == "" || personID == "" {
+		return errors.New("metis: SetOrganizationGroupPosition needs an organization ID, a group ID and a person ID")
 	}
-	body := map[string]any{"role": role, "main": main}
-	return c.do(ctx, http.MethodPut, organizationPath(organizationID, "/people-groups/"+url.PathEscape(groupID)+"/members/"+url.PathEscape(personID)), body, nil)
+	if position.Role == "" {
+		position.Role = GroupRoleMember
+	}
+	if position.ReportsToID != "" && position.ReportsToID == personID {
+		return errors.New("metis: a person cannot report to themselves")
+	}
+	return c.do(ctx, http.MethodPut, organizationPath(organizationID, "/people-groups/"+url.PathEscape(groupID)+"/members/"+url.PathEscape(personID)), position, nil)
 }
 
 // RemoveOrganizationGroupMember takes a person out of a group. Not being in
