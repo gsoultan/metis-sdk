@@ -41,6 +41,12 @@ while the major version is 0 the API may still move.
   `PeopleSource.Confirmations` (`SharedConfirmation`) answers, and
   `PeopleImport.Confirm` and `SourceSync.Confirm` count the rows left out
   for want of an answer.
+- **Person fields on the organization.** `ListOrganizationPersonFields`,
+  `SaveOrganizationPersonField` and `DeleteOrganizationPersonField` act on an
+  organization's person fields, which all its projects share.
+  `PersonField.OrganizationID` says whose field it is. The project calls act
+  on the fields of the project's organization. Needs an engine with
+  `GET /api/v1/organizations/{id}/person-fields`.
 
 - **Cleaning up People nothing needs.** `ListPersonUsage` lists a
   project's people, each with what still needs them (open tasks, live process
