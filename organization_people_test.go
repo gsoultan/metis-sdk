@@ -67,11 +67,15 @@ func TestOrganizationGroupMembers(t *testing.T) {
 func TestListOrganizationPeople(t *testing.T) {
 	f, client := newFakeServer(t)
 	f.respond("GET /api/v1/organizations/org-1/people", 200,
-		`{"people":[{"id":"p-1","username":"ada","active":true,"project_id":"proj-1","groups":["g-1"],"main_group":"g-1"}],
+		`{"people":[{"id":"p-1","username":"ada","active":true,"project_id":"proj-1","groups":["g-1"],"main_group":"g-1",
+		"reports_to":{"id":"p-2","username":"rina"},"projects":[{"id":"proj-1","name":"Order fulfilment"}]}],
 		"total":31,"page":2,"page_size":10,"has_more":true}`)
 	people, page, err := client.ListOrganizationPeople(t.Context(), "org-1", ListOrganizationPeopleOptions{Search: "ad", Page: 2, PageSize: 10})
 	if err != nil || len(people) != 1 || people[0].MainGroup != "g-1" || page.Total != 31 || !page.HasMore {
 		t.Fatalf("people = %+v, page = %+v, %v", people, page, err)
+	}
+	if ada := people[0]; ada.ReportsTo == nil || ada.ReportsTo.Username != "rina" || len(ada.Projects) != 1 || ada.Projects[0].Name != "Order fulfilment" {
+		t.Errorf("ada = %+v, want reporting to rina and working in Order fulfilment", ada)
 	}
 	q := f.last().Query
 	if q.Get("q") != "ad" || q.Get("page") != "2" || q.Get("page_size") != "10" {

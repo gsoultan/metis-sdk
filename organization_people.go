@@ -133,6 +133,13 @@ type OrganizationPerson struct {
 	// SharedFrom is set for a person whose home is another organization that
 	// shares them with this one.
 	SharedFrom *OrganizationRef `json:"shared_from,omitempty"`
+	// ReportsTo is who the person reports to in their main position, the
+	// manager a rule means by "the starter's manager"; nil for nobody.
+	ReportsTo *PersonRef `json:"reports_to,omitempty"`
+	// Projects are the organization's projects that can give the person
+	// work, as each project's people scope says. Engines before the release
+	// that adds it leave it empty.
+	Projects []Project `json:"projects"`
 }
 
 // DuplicatePeople is a set of an organization's person records that are
