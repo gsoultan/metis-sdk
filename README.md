@@ -738,6 +738,12 @@ another organization, may have its own `u-7`, and that is somebody else. A
 `postgres` source needs the Query author role. These need a server with
 `POST /api/v1/participants/import/check`; an older one answers `IsNotFound`.
 
+A source that lists somebody once per position (one row per business unit)
+gives one person: rows with the same external ID, or the same username without
+one, are joined, the first row their main position. In a check, `Lines` names
+every row of them and `Positions` where they are placed. Rows of one person that
+disagree about who they are are all refused.
+
 Somebody another organization shares with yours, once accepted, is not made a
 second time, but a row reaches them only by what your organization recorded
 for them: your external ID for them, then your email for them. A username or

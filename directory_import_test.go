@@ -123,3 +123,19 @@ func TestAnImportAsksAboutPeopleWhoMayBeShared(t *testing.T) {
 		t.Fatalf("confirmations sent = %v, want the answer", f.last().Body["confirmations"])
 	}
 }
+
+func TestACheckShowsEveryPositionOfOnePerson(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("POST /api/v1/participants/import/check", 200, `{"read":2,"counts":{"new":1},"fields":[],
+		"rows":[{"line":2,"lines":[2,5],"outcome":"new","username":"ada",
+		"positions":[{"unit":"Finance","title":"CFO","main":true},{"unit":"Payables","title":"Director","reports_to":"bo"}]}]}`)
+	check, err := client.CheckPeopleImport(t.Context(), "proj-1", PeopleSource{Kind: "http", URL: "https://hr.test/people"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := check.Rows[0]
+	if fmt.Sprint(row.Lines) != "[2 5]" || len(row.Positions) != 2 || !row.Positions[0].Main ||
+		row.Positions[1] != (CheckedPosition{Unit: "Payables", Title: "Director", ReportsTo: "bo"}) {
+		t.Fatalf("row = %+v", row)
+	}
+}

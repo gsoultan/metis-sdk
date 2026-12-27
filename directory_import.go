@@ -143,6 +143,20 @@ type CheckedPerson struct {
 	OpenTasks int `json:"open_tasks,omitempty"`
 	// Candidate is, for an ImportConfirm row, the shared person it may be.
 	Candidate *SharedCandidate `json:"candidate,omitempty"`
+	// Lines are every line that named the person, when the source lists
+	// them once per position; Line is the first.
+	Lines []int `json:"lines,omitempty"`
+	// Positions are where the rows put the person, the main one first, when
+	// the mapping names a unit.
+	Positions []CheckedPosition `json:"positions,omitempty"`
+}
+
+// CheckedPosition is one position a checked row gives a person.
+type CheckedPosition struct {
+	Unit      string `json:"unit"`
+	Title     string `json:"title,omitempty"`
+	ReportsTo string `json:"reports_to,omitempty"`
+	Main      bool   `json:"main,omitempty"`
 }
 
 // PeopleImportCheck is what importing a source would do, worked out without

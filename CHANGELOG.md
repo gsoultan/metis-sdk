@@ -23,6 +23,12 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **A People import reads one person listed once per position.** From the
+  engine release that merges them, rows with the same external ID, or the same
+  username without one, are one person with several positions instead of
+  duplicates. `CheckedPerson.Lines` names every row of them and
+  `CheckedPerson.Positions` where they are placed, the main one first.
+
 - **People imports report people shared from another organization.**
   `PeopleImport.Shared` and `SourceSync.Shared` count the rows that reached
   somebody another organization shares with yours, and `ImportShared` is
