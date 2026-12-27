@@ -1,6 +1,7 @@
 package metis
 
 import (
+	"fmt"
 	"net/http"
 	"testing"
 )
@@ -91,5 +92,34 @@ func TestAnImportReportsSharedPeople(t *testing.T) {
 	}
 	if check.Counts[ImportShared] != 1 || check.Rows[0].Outcome != ImportShared {
 		t.Errorf("check = %+v", check)
+	}
+}
+
+// A row that may be a shared person comes back to confirm, with who; an
+// import sends the answers, and reports the rows nobody answered.
+func TestAnImportAsksAboutPeopleWhoMayBeShared(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("POST /api/v1/participants/import/check", 200, `{"read":1,"counts":{"confirm":1},"fields":[],
+		"rows":[{"line":4,"outcome":"confirm","username":"budi.s","detail":"same username as Budi Santoso, shared from Acme; confirm whether this is them",
+		"candidate":{"id":"p-1","username":"budi.s","display_name":"Budi Santoso","email":"budi@acme.test","from":{"id":"o-1","name":"Acme"},"hint":"username","same_username":true}}]}`)
+	check, err := client.CheckPeopleImport(t.Context(), "proj-1", PeopleSource{Kind: "http", URL: "https://hr.test/people"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := check.Rows[0]
+	if check.Counts[ImportConfirm] != 1 || row.Outcome != ImportConfirm || row.Candidate == nil ||
+		row.Candidate.ID != "p-1" || row.Candidate.From.Name != "Acme" || !row.Candidate.SameUsername {
+		t.Fatalf("check = %+v, candidate %+v", check, row.Candidate)
+	}
+
+	f.respond("POST /api/v1/participants/import", 200, `{"created":0,"updated":0,"groups":0,"shared":1,"confirm":0}`)
+	got, err := client.ImportPeople(t.Context(), "proj-1", PeopleSource{Kind: "http", URL: "https://hr.test/people",
+		Confirmations: []SharedConfirmation{{Username: "budi.s", PersonID: row.Candidate.ID, Same: true}}})
+	if err != nil || got.Shared != 1 {
+		t.Fatalf("import = %+v, %v", got, err)
+	}
+	answers, _ := f.last().Body["confirmations"].([]any)
+	if len(answers) != 1 || fmt.Sprint(answers[0]) != "map[person_id:p-1 same:true username:budi.s]" {
+		t.Fatalf("confirmations sent = %v, want the answer", f.last().Body["confirmations"])
 	}
 }

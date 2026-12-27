@@ -29,6 +29,12 @@ while the major version is 0 the API may still move.
   their outcome in a check. `PeopleImport.Linked` and `SourceSync.Linked`
   count the people another project of the organization already had. Both are
   zero on a server from before them.
+- **People imports ask before linking somebody shared.** A row with only the
+  username or home email of a shared person is `ImportConfirm` in a check,
+  with the person it may be in `CheckedPerson.Candidate` (`SharedCandidate`).
+  `PeopleSource.Confirmations` (`SharedConfirmation`) answers, and
+  `PeopleImport.Confirm` and `SourceSync.Confirm` count the rows left out
+  for want of an answer.
 
 - **Cleaning up People nothing needs.** `ListPersonUsage` lists a
   project's people, each with what still needs them (open tasks, live process
