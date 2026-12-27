@@ -79,6 +79,12 @@ type Participant struct {
 	// Away is a time they are away, when one is set. See
 	// [Client.SetParticipantAway].
 	Away *Away `json:"away,omitempty"`
+	// Roles are the work roles the person holds; DirectoryRoles are those a
+	// directory sync gave, which the next sync can take away.
+	Roles          []string `json:"roles,omitempty"`
+	DirectoryRoles []string `json:"directory_roles,omitempty"`
+	// LastSync says which saved source last wrote them, and when.
+	LastSync
 }
 
 // ListParticipants lists a project's People.
