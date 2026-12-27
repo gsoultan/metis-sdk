@@ -23,10 +23,11 @@ while the major version is 0 the API may still move.
 
 ### Added
 
-- **`OrganizationPerson.ReportsTo` and `OrganizationPerson.Projects`.** The
+- **`OrganizationPerson.ReportsTo`, `.Projects` and `.Fields`.** The
   organization's People list says who each person reports to in their main
   position and which of the organization's projects can give them work, as
-  each project's people scope says.
+  each project's people scope says, and their person field values (such as
+  grade) that the caller may read.
 
 - **Cleaning up People nothing needs.** `ListPersonUsage` lists a
   project's people, each with what still needs them (open tasks, live process

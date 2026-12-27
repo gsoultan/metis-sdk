@@ -140,6 +140,11 @@ type OrganizationPerson struct {
 	// work, as each project's people scope says. Engines before the release
 	// that adds it leave it empty.
 	Projects []Project `json:"projects"`
+	// Fields are the person's values for the organization's person fields,
+	// keyed by the field's key, such as "grade". Values of a field the
+	// caller may not read are left out, and a person another organization
+	// shares has none.
+	Fields map[string]string `json:"fields,omitempty"`
 }
 
 // DuplicatePeople is a set of an organization's person records that are
