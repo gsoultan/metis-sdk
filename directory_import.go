@@ -56,6 +56,14 @@ type PeopleImport struct {
 	Renamed    int `json:"renamed"`
 	TasksMoved int `json:"tasks_moved"`
 	Groups     int `json:"groups"`
+	// Linked counts people another project of the organization already had,
+	// put on this project's list rather than made again.
+	Linked int `json:"linked,omitempty"`
+	// Shared counts rows that named somebody another organization shares
+	// with this one: put on the project's list and in its groups, never made
+	// again and never changed, because their home organization decides who
+	// they are. Notes say where a row differed from their home record.
+	Shared int `json:"shared,omitempty"`
 	// Moved, Changes and Notes report where people were placed, when the
 	// mapping names a unit, title, manager or roles (see [MapUnit]).
 	Moved      int             `json:"moved,omitempty"`
@@ -72,8 +80,11 @@ const (
 	ImportUpdate    = "update"
 	ImportLinked    = "linked"
 	ImportRenamed   = "renamed"
-	ImportConflict  = "conflict"
-	ImportInvalid   = "invalid"
+	// ImportShared is a row that names somebody another organization shares
+	// with this one; Detail says which organization and how it matched.
+	ImportShared   = "shared"
+	ImportConflict = "conflict"
+	ImportInvalid  = "invalid"
 )
 
 // CheckedPerson is one row of a check and what importing it would do.
@@ -116,6 +127,11 @@ type peopleImportRequest struct {
 // their external ID first and their username after, so somebody renamed in
 // your application is renamed in metis rather than added twice. A row that
 // cannot be imported is reported in Problems and the rest still import.
+//
+// A row naming somebody another organization shares with this one, accepted,
+// reaches that person instead of making a second: by the external ID an
+// earlier import recorded for them, then by email, then by username, after
+// the organization's own people. It is counted in Shared.
 //
 // It needs the designer role or above, and a metis server that knows
 // external IDs and mappings: an older one ignores them.

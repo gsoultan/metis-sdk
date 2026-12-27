@@ -23,6 +23,13 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **People imports report people shared from another organization.**
+  `PeopleImport.Shared` and `SourceSync.Shared` count the rows that reached
+  somebody another organization shares with yours, and `ImportShared` is
+  their outcome in a check. `PeopleImport.Linked` and `SourceSync.Linked`
+  count the people another project of the organization already had. Both are
+  zero on a server from before them.
+
 - **Cleaning up People nothing needs.** `ListPersonUsage` lists a
   project's people, each with what still needs them (open tasks, live process
   models and decision tables that name them, people who report to them,

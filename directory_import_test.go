@@ -68,3 +68,28 @@ func TestFindParticipantByExternalID(t *testing.T) {
 		t.Fatalf("u-8 is nobody: %v %v", found, err)
 	}
 }
+
+// Rows naming people shared from another organization come back as Shared,
+// and a check lists them with their own outcome.
+func TestAnImportReportsSharedPeople(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("POST /api/v1/participants/import", 200, `{"created":1,"updated":0,"groups":0,"linked":2,"shared":3,
+		"notes":[{"line":2,"username":"ada","reason":"the name differs from their record in Globex, which decides it; change it there"}]}`)
+	got, err := client.ImportPeople(t.Context(), "proj-1", PeopleSource{Kind: "csv"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Shared != 3 || got.Linked != 2 || len(got.Notes) != 1 {
+		t.Errorf("summary = %+v", got)
+	}
+
+	f.respond("POST /api/v1/participants/import/check", 200, `{"read":1,"counts":{"shared":1},"fields":[],
+		"rows":[{"line":2,"outcome":"shared","username":"ada","detail":"shared from Globex, matched by email"}]}`)
+	check, err := client.CheckPeopleImport(t.Context(), "proj-1", PeopleSource{Kind: "csv"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if check.Counts[ImportShared] != 1 || check.Rows[0].Outcome != ImportShared {
+		t.Errorf("check = %+v", check)
+	}
+}
