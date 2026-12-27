@@ -23,6 +23,13 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **Cleaning up People nothing needs.** `ListPersonUsage` lists a
+  project's people, each with what still needs them (open tasks, live process
+  models and decision tables that name them, people who report to them,
+  unfinished runs they started). `CleanUpPeople` removes the named ones that
+  nothing needs, checking each again, and says why it kept the rest; at most
+  `MaxPeopleCleanUp` a call.
+
 - **Directory placement and syncing one person.** `MapUnit`, `MapTitle`,
   `MapReportsTo` and `MapRoles` name the mapping keys that place people in a
   unit with a title, manager and work roles. `SyncParticipantSource` syncs a

@@ -738,6 +738,27 @@ another organization, may have its own `u-7`, and that is somebody else. A
 `postgres` source needs the Query author role. These need a server with
 `POST /api/v1/participants/import/check`; an older one answers `IsNotFound`.
 
+**Cleaning up people nothing needs.** `ListPersonUsage` says, for each
+person, what still needs them: open tasks, live process models and decision
+tables that name them, people who report to them, and runs they started that
+have not finished. `CleanUpPeople` removes the ones you name that nothing
+needs, checks each again, and says why it kept the rest. Removal keeps the
+record, so importing them again brings them back.
+
+```go
+usage, err := client.ListPersonUsage(ctx, projectID)
+var unused []string
+for _, p := range usage {
+	if len(p.Uses) == 0 {
+		unused = append(unused, p.ID)
+	}
+}
+done, err := client.CleanUpPeople(ctx, projectID, unused) // done.Removed, done.Kept[i].Why
+```
+
+At most `MaxPeopleCleanUp` (500) people a call. These need the designer role
+and a server with `POST /api/v1/participants/clean-up`.
+
 **Where people sit, from your directory.** Map `unit`, `title`, `reports_to`
 and `roles` (`metis.MapUnit`…) and each person is given a main position in that
 unit with that title and manager, and those work roles. A later sync moves or
