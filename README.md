@@ -796,10 +796,11 @@ one, err := client.SyncPersonFromSource(ctx, sourceID, "dewi")  // nobody else i
 A person read back has `SyncedFrom`, `SyncedAt` and `DirectoryRoles`. These
 need an engine with `POST /api/v1/participant-sources/{id}/people/{username}/sync`.
 
-**Facts about your people.** A project keeps its own person fields, such as
-department, location and grade, and a process can route work by them. Define
-them, then set each person's values by hand or map them in an import as
-`field.<key>`:
+**Facts about your people.** An organization keeps person fields, such as
+department, location and grade, which all its projects share, and a process
+can route work by them. Define them, from a project or on the organization
+(`SaveOrganizationPersonField`, `ListOrganizationPersonFields`), then set each
+person's values by hand or map them in an import as `field.<key>`:
 
 ```go
 client.SavePersonField(ctx, projectID, metis.PersonField{
@@ -814,7 +815,8 @@ starter, ok := run.Starter() // who started it, with their fields as they were t
 
 A run records who started it from their sign-in (`Instance.StartedBy`), and
 keeps them in the `starter` variable; sending a `starter` variable is refused.
-These need an engine with `GET /api/v1/person-fields`.
+These need an engine with `GET /api/v1/person-fields`; the organization calls
+need one with `GET /api/v1/organizations/{id}/person-fields`.
 
 A user task can be offered to **the people who match** a rule on those fields,
 worked out when the task is made. Put the rule in the step's
