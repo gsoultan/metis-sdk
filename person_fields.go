@@ -46,12 +46,15 @@ type FieldVisibility struct {
 // message, signal or task completion that sends it is refused.
 const StarterVariable = "starter"
 
-// PersonField is one fact a project keeps about its People: a department, a
-// location, a grade. A process refers to it by Key, which cannot change once
-// the field exists.
+// PersonField is one fact an organization keeps about its People: a
+// department, a location, a grade. The organization's projects share it. A
+// process refers to it by Key, which cannot change once the field exists.
 type PersonField struct {
-	Key   string `json:"key"`
-	Label string `json:"label"`
+	// OrganizationID is the organization whose field it is. Set by the
+	// engine; ignored when saving.
+	OrganizationID string `json:"organization_id,omitempty"`
+	Key            string `json:"key"`
+	Label          string `json:"label"`
 	// Kind is one of the PersonField kind constants. It cannot change once
 	// the field exists.
 	Kind string `json:"kind"`
@@ -65,8 +68,8 @@ type PersonField struct {
 	Visibility *FieldVisibility `json:"visibility,omitempty"`
 }
 
-// ListPersonFields lists the project's person fields in the order they are
-// shown. It needs an engine with GET /api/v1/person-fields; an older one
+// ListPersonFields lists the person fields of the project's organization in
+// the order they are shown. It needs an engine with GET /api/v1/person-fields; an older one
 // answers 404 ([IsNotFound]).
 func (c *Client) ListPersonFields(ctx context.Context, projectID string) ([]PersonField, error) {
 	if projectID == "" {
@@ -79,8 +82,9 @@ func (c *Client) ListPersonFields(ctx context.Context, projectID string) ([]Pers
 	return out.Fields, err
 }
 
-// SavePersonField defines a field, or changes the label, options or place of
-// the one with its key. It needs the designer role or above.
+// SavePersonField defines a field of the project's organization, or changes
+// the label, options or place of the one with its key. It needs the designer
+// role or above.
 //
 //	_, err := client.SavePersonField(ctx, projectID, metis.PersonField{
 //		Key: "grade", Label: "Grade", Kind: metis.PersonFieldChoice,
@@ -97,7 +101,8 @@ func (c *Client) SavePersonField(ctx context.Context, projectID string, field Pe
 	return out.Field, err
 }
 
-// DeletePersonField removes a field and every person's value for it.
+// DeletePersonField removes a field of the project's organization and every
+// person's value for it.
 func (c *Client) DeletePersonField(ctx context.Context, projectID, key string) error {
 	if projectID == "" || key == "" {
 		return errors.New("metis: DeletePersonField needs a project ID and a field key")
@@ -123,6 +128,52 @@ func (c *Client) SetParticipantFields(ctx context.Context, projectID, participan
 	path := "/api/v1/participants/" + url.PathEscape(participantID) + "/fields?" + url.Values{"project_id": {projectID}}.Encode()
 	err := c.do(ctx, http.MethodPut, path, body, &out)
 	return out.Fields, err
+}
+
+// ListOrganizationPersonFields lists an organization's person fields, which
+// all its projects share, in the order they are shown. It needs an engine
+// with GET /api/v1/organizations/{id}/person-fields; an older one answers 404
+// ([IsNotFound]).
+func (c *Client) ListOrganizationPersonFields(ctx context.Context, organizationID string) ([]PersonField, error) {
+	if organizationID == "" {
+		return nil, errors.New("metis: ListOrganizationPersonFields needs an organization ID")
+	}
+	var out struct {
+		Fields []PersonField `json:"fields"`
+	}
+	err := c.do(ctx, http.MethodGet, organizationFieldPath(organizationID, ""), nil, &out)
+	return out.Fields, err
+}
+
+// SaveOrganizationPersonField is [Client.SavePersonField] for an
+// organization named directly.
+func (c *Client) SaveOrganizationPersonField(ctx context.Context, organizationID string, field PersonField) (PersonField, error) {
+	if organizationID == "" || field.Key == "" {
+		return PersonField{}, errors.New("metis: SaveOrganizationPersonField needs an organization ID and a field key")
+	}
+	field.OrganizationID = ""
+	var out struct {
+		Field PersonField `json:"field"`
+	}
+	err := c.do(ctx, http.MethodPut, organizationFieldPath(organizationID, field.Key), field, &out)
+	return out.Field, err
+}
+
+// DeleteOrganizationPersonField is [Client.DeletePersonField] for an
+// organization named directly.
+func (c *Client) DeleteOrganizationPersonField(ctx context.Context, organizationID, key string) error {
+	if organizationID == "" || key == "" {
+		return errors.New("metis: DeleteOrganizationPersonField needs an organization ID and a field key")
+	}
+	return c.do(ctx, http.MethodDelete, organizationFieldPath(organizationID, key), nil, nil)
+}
+
+func organizationFieldPath(organizationID, key string) string {
+	path := "/api/v1/organizations/" + url.PathEscape(organizationID) + "/person-fields"
+	if key != "" {
+		path += "/" + url.PathEscape(key)
+	}
+	return path
 }
 
 func personFieldPath(projectID, key string) string {

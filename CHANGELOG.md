@@ -23,6 +23,12 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **Person fields on the organization.** `ListOrganizationPersonFields`,
+  `SaveOrganizationPersonField` and `DeleteOrganizationPersonField` act on an
+  organization's person fields, which all its projects share.
+  `PersonField.OrganizationID` says whose field it is. The project calls act
+  on the fields of the project's organization. Needs an engine with
+  `GET /api/v1/organizations/{id}/person-fields`.
 - **Former names.** `RenameOrganizationGroup` (and `GroupChange.Name`)
   renames a unit; its old name, and the old username of a person an import or
   a sync renamed, stay theirs as `FormerNames` on `OrganizationGroup` and
