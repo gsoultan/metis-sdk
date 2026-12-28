@@ -35,6 +35,13 @@ while the major version is 0 the API may still move.
   `PeopleSource.Confirmations` (`SharedConfirmation`) answers, and
   `PeopleImport.Confirm` and `SourceSync.Confirm` count the rows left out
   for want of an answer.
+
+- **`OrganizationPerson.ReportsTo`, `.Projects` and `.Fields`.** The
+  organization's People list says who each person reports to in their main
+  position and which of the organization's projects can give them work, as
+  each project's people scope says, and their person field values (such as
+  grade) that the caller may read.
+
 - **Person fields on the organization.** `ListOrganizationPersonFields`,
   `SaveOrganizationPersonField` and `DeleteOrganizationPersonField` act on an
   organization's person fields, which all its projects share.
