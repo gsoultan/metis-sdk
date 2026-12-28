@@ -23,6 +23,19 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **People imports report people shared from another organization.**
+  `PeopleImport.Shared` and `SourceSync.Shared` count the rows that reached
+  somebody another organization shares with yours, and `ImportShared` is
+  their outcome in a check. `PeopleImport.Linked` and `SourceSync.Linked`
+  count the people another project of the organization already had. Both are
+  zero on a server from before them.
+- **People imports ask before linking somebody shared.** A row with only the
+  username or home email of a shared person is `ImportConfirm` in a check,
+  with the person it may be in `CheckedPerson.Candidate` (`SharedCandidate`).
+  `PeopleSource.Confirmations` (`SharedConfirmation`) answers, and
+  `PeopleImport.Confirm` and `SourceSync.Confirm` count the rows left out
+  for want of an answer.
+
 - **`OrganizationPerson.ReportsTo`, `.Projects` and `.Fields`.** The
   organization's People list says who each person reports to in their main
   position and which of the organization's projects can give them work, as

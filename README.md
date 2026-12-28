@@ -738,6 +738,28 @@ another organization, may have its own `u-7`, and that is somebody else. A
 `postgres` source needs the Query author role. These need a server with
 `POST /api/v1/participants/import/check`; an older one answers `IsNotFound`.
 
+Somebody another organization shares with yours, once accepted, is not made a
+second time, but a row reaches them only by what your organization recorded
+for them: your external ID for them, then your email for them. A username or
+their home email in common is only a hint, because each organization can have
+its own address for somebody. The check lists such a row as
+`metis.ImportConfirm` with the person it may be in `row.Candidate`, and the
+import leaves it out (`done.Confirm`) until you answer:
+
+```go
+src.Confirmations = []metis.SharedConfirmation{
+	{Username: row.Username, PersonID: row.Candidate.ID, Same: true},
+}
+done, err = client.ImportPeople(ctx, projectID, src)
+```
+
+`Same: true` links them and records the row's external ID and email as your
+organization's own, so later imports and syncs find them with no question.
+Linked rows are `metis.ImportShared` in a check and count in `done.Shared`.
+Their name and active flag stay as their home organization has them;
+`done.Notes` say where a row differed. A scheduled sync never links on a hint:
+`SourceSync.Confirm` counts the rows waiting for an answer.
+
 **Cleaning up people nothing needs.** `ListPersonUsage` says, for each
 person, what still needs them: open tasks, live process models and decision
 tables that name them, people who report to them, and runs they started that

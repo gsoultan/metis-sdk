@@ -35,6 +35,14 @@ type SourceSync struct {
 	Unchanged   int `json:"unchanged"`
 	Groups      int `json:"groups"`
 	Deactivated int `json:"deactivated"`
+	// Linked and Shared are as in [PeopleImport]. A sync never deactivates
+	// a shared person: their home organization decides that.
+	Linked int `json:"linked,omitempty"`
+	Shared int `json:"shared,omitempty"`
+	// Confirm counts rows a sync left out because they may be somebody
+	// shared with the organization: a sync never links on a hint, so an
+	// import with Confirmations answers them.
+	Confirm int `json:"confirm,omitempty"`
 	// Moved counts the people the directory put in another unit.
 	Moved int `json:"moved"`
 	// Changes say, person by person, what changed about their unit, title,

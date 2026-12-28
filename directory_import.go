@@ -39,6 +39,39 @@ type PeopleSource struct {
 	// open tasks naming their old username over to the new one. Without it
 	// such a rename is reported in Problems and not applied.
 	MoveOpenTasks bool `json:"move_open_tasks,omitempty"`
+
+	// Confirmations answer, row by row, whether a row a check listed as
+	// [ImportConfirm] is the shared person it offered ([CheckedPerson]
+	// Candidate). A row with no answer is left out and reported.
+	Confirmations []SharedConfirmation `json:"confirmations,omitempty"`
+}
+
+// SharedConfirmation answers "is this one of the people shared with you?"
+// for one row: the row whose username in your source is Username, and the
+// candidate PersonID the check offered. Same links the row to them, and
+// records the row's external ID and email as your organization's own for
+// them, so later imports find them with no question. Not same imports the
+// row as somebody new, unless the username is theirs.
+type SharedConfirmation struct {
+	Username string `json:"username"`
+	PersonID string `json:"person_id"`
+	Same     bool   `json:"same"`
+}
+
+// SharedCandidate is the shared person a row may be.
+type SharedCandidate struct {
+	ID          string `json:"id"`
+	Username    string `json:"username"`
+	DisplayName string `json:"display_name,omitempty"`
+	// Email is their address at their home organization.
+	Email string          `json:"email,omitempty"`
+	From  OrganizationRef `json:"from"`
+	// Hint is what the row has in common with them: "username", "email" or
+	// "username and email".
+	Hint string `json:"hint"`
+	// SameUsername says the row cannot be somebody else: tasks name people
+	// by username.
+	SameUsername bool `json:"same_username,omitempty"`
 }
 
 // ImportProblem is a row that was not imported, and why.
@@ -56,6 +89,18 @@ type PeopleImport struct {
 	Renamed    int `json:"renamed"`
 	TasksMoved int `json:"tasks_moved"`
 	Groups     int `json:"groups"`
+	// Linked counts people another project of the organization already had,
+	// put on this project's list rather than made again.
+	Linked int `json:"linked,omitempty"`
+	// Shared counts rows that named somebody another organization shares
+	// with this one: put on the project's list and in its groups, never made
+	// again and never changed, because their home organization decides who
+	// they are. Notes say where a row differed from their home record.
+	Shared int `json:"shared,omitempty"`
+	// Confirm counts rows left out because they may be somebody shared with
+	// the organization and nobody said whether they are. Each is also in
+	// Problems; answer them with [PeopleSource] Confirmations.
+	Confirm int `json:"confirm,omitempty"`
 	// Moved, Changes and Notes report where people were placed, when the
 	// mapping names a unit, title, manager or roles (see [MapUnit]).
 	Moved      int             `json:"moved,omitempty"`
@@ -72,8 +117,16 @@ const (
 	ImportUpdate    = "update"
 	ImportLinked    = "linked"
 	ImportRenamed   = "renamed"
-	ImportConflict  = "conflict"
-	ImportInvalid   = "invalid"
+	// ImportShared is a row that names somebody another organization shares
+	// with this one, found by your own ID or email for them or by your
+	// confirmation; Detail says which organization and how.
+	ImportShared = "shared"
+	// ImportConfirm is a row that may be somebody another organization
+	// shares with this one: same username or home email. Candidate says
+	// who; it is not imported until a SharedConfirmation answers.
+	ImportConfirm  = "confirm"
+	ImportConflict = "conflict"
+	ImportInvalid  = "invalid"
 )
 
 // CheckedPerson is one row of a check and what importing it would do.
@@ -88,6 +141,8 @@ type CheckedPerson struct {
 	Detail string `json:"detail,omitempty"`
 	// OpenTasks is, for a rename, how many open tasks name the old username.
 	OpenTasks int `json:"open_tasks,omitempty"`
+	// Candidate is, for an ImportConfirm row, the shared person it may be.
+	Candidate *SharedCandidate `json:"candidate,omitempty"`
 }
 
 // PeopleImportCheck is what importing a source would do, worked out without
@@ -116,6 +171,14 @@ type peopleImportRequest struct {
 // their external ID first and their username after, so somebody renamed in
 // your application is renamed in metis rather than added twice. A row that
 // cannot be imported is reported in Problems and the rest still import.
+//
+// A row naming somebody another organization shares with this one, accepted,
+// reaches that person instead of making a second, but only by what your
+// organization recorded for them: your external ID, then your email for
+// them. A username or home email in common is only a hint, since each
+// organization can have its own address for somebody: the row is left out
+// and counted in Confirm until src.Confirmations answers it. Linked people
+// are counted in Shared.
 //
 // It needs the designer role or above, and a metis server that knows
 // external IDs and mappings: an older one ignores them.
