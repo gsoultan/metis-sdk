@@ -141,6 +141,18 @@ type OrganizationPerson struct {
 	// SharedFrom is set for a person whose home is another organization that
 	// shares them with this one.
 	SharedFrom *OrganizationRef `json:"shared_from,omitempty"`
+	// ReportsTo is who the person reports to in their main position, the
+	// manager a rule means by "the starter's manager"; nil for nobody.
+	ReportsTo *PersonRef `json:"reports_to,omitempty"`
+	// Projects are the organization's projects that can give the person
+	// work, as each project's people scope says. Engines before the release
+	// that adds it leave it empty.
+	Projects []Project `json:"projects"`
+	// Fields are the person's values for the organization's person fields,
+	// keyed by the field's key, such as "grade". Values of a field the
+	// caller may not read are left out, and a person another organization
+	// shares has none.
+	Fields map[string]string `json:"fields,omitempty"`
 	// FormerNames are the usernames the person had before an import or a
 	// sync renamed them. A process naming one still reaches them, until it is
 	// forgotten with [Client.ForgetPersonFormerName].
