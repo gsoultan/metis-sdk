@@ -34,6 +34,7 @@ type recordedRequest struct {
 	Query  url.Values
 	Auth   string
 	Org    string
+	ActAs  string
 	Body   map[string]any
 }
 
@@ -47,6 +48,7 @@ func newFakeServer(t *testing.T) (*fakeServer, *Client) {
 			Query:  r.URL.Query(),
 			Auth:   r.Header.Get("Authorization"),
 			Org:    r.Header.Get("X-Organization-ID"),
+			ActAs:  r.Header.Get(actAsHeader),
 		}
 		if r.Body != nil {
 			// Read once and put back, so a handler can read the body too.
