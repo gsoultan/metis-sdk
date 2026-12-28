@@ -863,15 +863,19 @@ up, err := client.Managers(ctx, projectID, danaID, "reports_to")                
 `{Field: metis.MatchUsername, Op: metis.MatchSameAsStarter, StarterField: "reports_to", Levels: 2}`
 is the starter's manager's manager.
 
-**Units, positions and work roles.** An organization's groups are its units.
-A person holds a position in each unit they sit in, with its own title, whom
+**Units, positions and work roles.** An organization's units are its
+divisions, departments and teams. The server's API calls them groups, and so
+did this package; `ListUnits`, `CreateUnit`, `ChangeUnit`, `DeleteUnit`,
+`UnitMembers`, `SetUnitPosition`, `RemoveUnitMember`, `RenameUnit` and
+`ForgetUnitFormerName` are the same calls by the name people see, and the
+group names keep working. A person holds a position in each unit they sit in, with its own title, whom
 they report to and optional dates, and holds work roles such as Approver,
 which grant no access. A rule tests them without the project defining a
 field: `metis.MatchTitle`, `metis.MatchRoles` and `metis.MatchReportsTo`
 (the manager of the main position).
 
 ```go
-err = client.SetOrganizationGroupPosition(ctx, orgID, financeID, danaID,
+err = client.SetUnitPosition(ctx, orgID, financeID, danaID,
 	metis.Position{Title: "Accountant", ReportsToID: agusID, Main: true})
 _, err = client.CreateWorkRole(ctx, orgID, "Approver", "")
 _, err = client.SetPersonWorkRoles(ctx, orgID, hanaID, []string{"Approver"})
@@ -885,8 +889,8 @@ sync renames, keeps the old name as a former name. Processes written against
 it still reach them, and nobody else can be given it until it is forgotten.
 
 ```go
-unit, err := client.RenameOrganizationGroup(ctx, orgID, financeID, "Treasury") // unit.FormerNames is ["Finance"]
-err = client.ForgetGroupFormerName(ctx, orgID, financeID, "Finance")             // "Finance" now reaches nobody
+unit, err := client.RenameUnit(ctx, orgID, financeID, "Treasury") // unit.FormerNames is ["Finance"]
+err = client.ForgetUnitFormerName(ctx, orgID, financeID, "Finance") // "Finance" now reaches nobody
 err = client.ForgetPersonFormerName(ctx, orgID, personID, "margaret")
 ```
 

@@ -23,6 +23,13 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **Units by their own name.** `Unit`, `NewUnit`, `UnitChange`, `UnitMember`,
+  `UnitRoleMember`, `UnitRoleHead`, `PeopleScopeUnits`, and `ListUnits`,
+  `CreateUnit`, `ChangeUnit`, `DeleteUnit`, `UnitMembers`, `SetUnitPosition`,
+  `RemoveUnitMember`, `RenameUnit` and `ForgetUnitFormerName`: the
+  organization's groups, by the name the web app now gives them. They call the
+  same endpoints, and every group name keeps working.
+
 - **A People import reads one person listed once per position.** From the
   engine release that merges them, rows with the same external ID, or the same
   username without one, are one person with several positions instead of
