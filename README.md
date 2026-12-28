@@ -766,6 +766,22 @@ Their name and active flag stay as their home organization has them;
 `done.Notes` say where a row differed. A scheduled sync never links on a hint:
 `SourceSync.Confirm` counts the rows waiting for an answer.
 
+**Sharing a whole unit with another organization.** `ShareUnit` shares a unit
+and every unit inside it in one step. Once the other organization accepts with
+`AcceptUnitShare`, everybody in it is shared; who joins later is shared too, and
+who leaves stops being shared, unless they were also shared on their own.
+`UnitShare.NotShared` names anyone the share cannot reach because the other
+organization already uses their username:
+
+```go
+share, err := client.ShareUnit(ctx, acmeID, financeID, globexID)
+// …as Globex:
+share, err = client.AcceptUnitShare(ctx, globexID, share.ID)
+for _, gap := range share.NotShared {
+	log.Printf("%s: %s", gap.Person.Username, gap.Reason)
+}
+```
+
 **Cleaning up people nothing needs.** `ListPersonUsage` says, for each
 person, what still needs them: open tasks, live process models and decision
 tables that name them, people who report to them, and runs they started that

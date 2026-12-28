@@ -23,6 +23,8 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **Share a whole unit with another organization.** `ShareUnit`, `ListUnitShares`, `AcceptUnitShare` and `EndUnitShare` (with a dry run). Once accepted, everybody in the unit and the units inside it is shared, and the share follows who joins and leaves. `PersonShare.Unit` names the unit a person is shared through. Needs the engine release with unit shares.
+
 - **A People import reads one person listed once per position.** From the
   engine release that merges them, rows with the same external ID, or the same
   username without one, are one person with several positions instead of
