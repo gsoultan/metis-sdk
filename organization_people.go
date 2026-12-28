@@ -32,11 +32,19 @@ type OrganizationGroup struct {
 	// Members counts the people in the group itself, not in groups inside it.
 	Members int         `json:"members"`
 	Heads   []PersonRef `json:"heads"`
+	// FormerNames are the names the group had before it was renamed. A
+	// process naming one still reaches the group, until it is forgotten with
+	// [Client.ForgetGroupFormerName].
+	FormerNames []string `json:"former_names,omitempty"`
 }
 
-// GroupChange is a change to where a group sits or what kind it is. A nil
-// field is left as it is; set exactly one of ParentID and ToTop to move it.
+// GroupChange is a change to a group's name, where it sits or what kind it
+// is. A nil field is left as it is; set at most one of ParentID and ToTop to
+// move it.
 type GroupChange struct {
+	// Name renames the group. The old name is kept as a former name, so
+	// processes naming it still reach the group.
+	Name *string `json:"name,omitempty"`
 	// Kind sets the kind; an empty string clears it.
 	Kind *string `json:"kind,omitempty"`
 	// ParentID moves the group inside another one.
@@ -145,6 +153,10 @@ type OrganizationPerson struct {
 	// caller may not read are left out, and a person another organization
 	// shares has none.
 	Fields map[string]string `json:"fields,omitempty"`
+	// FormerNames are the usernames the person had before an import or a
+	// sync renamed them. A process naming one still reaches them, until it is
+	// forgotten with [Client.ForgetPersonFormerName].
+	FormerNames []string `json:"former_names,omitempty"`
 }
 
 // DuplicatePeople is a set of an organization's person records that are
@@ -223,8 +235,8 @@ func (c *Client) DeleteOrganizationGroup(ctx context.Context, organizationID, gr
 	return c.do(ctx, http.MethodDelete, organizationPath(organizationID, "/people-groups/"+url.PathEscape(groupID)), nil, nil)
 }
 
-// ChangeOrganizationGroup moves a group or sets its kind, and returns it as
-// it is now. A move that would put a group inside itself, or deeper than the
+// ChangeOrganizationGroup renames a group, moves it or sets its kind, and
+// returns it as it is now. A move that would put a group inside itself, or deeper than the
 // server allows, is refused.
 func (c *Client) ChangeOrganizationGroup(ctx context.Context, organizationID, groupID string, change GroupChange) (OrganizationGroup, error) {
 	if organizationID == "" || groupID == "" {

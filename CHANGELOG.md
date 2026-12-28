@@ -43,6 +43,11 @@ while the major version is 0 the API may still move.
   nothing needs, checking each again, and says why it kept the rest; at most
   `MaxPeopleCleanUp` a call.
 
+- **Former names.** `RenameOrganizationGroup` (and `GroupChange.Name`)
+  renames a unit; its old name, and the old username of a person an import or
+  a sync renamed, stay theirs as `FormerNames` on `OrganizationGroup` and
+  `OrganizationPerson`, so processes naming them still reach them.
+  `ForgetGroupFormerName` and `ForgetPersonFormerName` let one go.
 - **Directory placement and syncing one person.** `MapUnit`, `MapTitle`,
   `MapReportsTo` and `MapRoles` name the mapping keys that place people in a
   unit with a title, manager and work roles. `SyncParticipantSource` syncs a
