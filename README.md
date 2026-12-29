@@ -1211,6 +1211,16 @@ retention calls keep an instance from the retention sweep
 process its own period (`SetRetentionPeriod`, `ListRetentionPeriods`,
 `RetentionPeriodHistory`).
 
+An organization's administrator can also set how long each kind of the
+organization's data is kept (`SetOrganizationRetention`,
+`OrganizationRetention`, `OrganizationRetentionHistory`): finished
+instances, the archive, the archived audit log, variable history, completed
+jobs and notifications. `0` days keeps a kind for ever and `nil` follows the
+installation; a shorter period waits a week before it applies. The audit log
+keeps the last 13 whole months live: `OperationPage.ArchivedBefore` says where
+it begins, and `ListAuditArchive` and `OpenAuditArchive` read the sealed
+months before it.
+
 ## Decisions, versions and where work stands
 
 A DMN table can answer a service directly, without a process around it:
@@ -1530,6 +1540,7 @@ corrected in those releases.
 | `WorkerOptions.Version`, `WithWorkerVersion` | Ignored. |
 | Simulating a draft (`Definition`, `BPMNXML`) or a replay | Refused with a 400 (`IsInvalid`): a replay or a `.bpmn` draft with a message saying it is not supported yet, a `Definition` draft as an unreadable request. `Simulate` and `SimulateBatch` of a deployed version work on both. |
 | Saved simulation cases, outgoing webhooks, `SimulateWebhookDelivery`, batch operations, `ListExternalTaskWorkers`, `ListOperations`, retention holds and periods | No such route: `IsNotFound`. |
+| `SetOrganizationRetention`, `OrganizationRetention`, `OrganizationRetentionHistory`, `ListAuditArchive`, `OpenAuditArchive` | No such route: `IsNotFound`. |
 | People: `LoginPerson`, the person's tasks, API keys and task links | No such route. A request with a User's token answers `IsNotFound`; one with no token the server knows, such as every `LoginPerson`, answers `IsUnauthorized`. |
 | The platform team: `PlatformStanding`, `ListPlatformTeam`, `AddSuperAdmin`, `RemoveSuperAdmin`, `OfferPlatformOwnership`, `WithdrawPlatformOwnershipOffer`, `AcceptPlatformOwnership` | No such route: `IsNotFound`. |
 | Suspending an organization: `ListPlatformOrganizations`, `SuspendOrganization`, `ReactivateOrganization` | No such route: `IsNotFound`. |

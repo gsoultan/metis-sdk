@@ -27,6 +27,16 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **An organization's retention periods.** `SetOrganizationRetention`,
+  `OrganizationRetention` and `OrganizationRetentionHistory` set and read how
+  long the organization keeps each `RetentionKind` of its data, with a reason;
+  a shorter period waits a week.
+- **The archived audit log.** `ListAuditArchive` and `OpenAuditArchive` read
+  the sealed months the engine moves out of the audit log after 13 months,
+  with their batch operations and decided requests for a second
+  administrator; `OperationPage.ArchivedBefore` says where the live log
+  begins.
+
 - **How a shared person was linked, and their positions elsewhere.**
   `OrganizationPerson.Link` (`SharedLink`) is what your organization recorded
   to find somebody shared with it, and who linked them, when and through which
