@@ -8,6 +8,10 @@ while the major version is 0 the API may still move.
 
 ### Upgrading
 
+- **Personal API keys end.** From the engine release with short-lived
+  personal keys, every key stops 30 days after the upgrade at the latest, and
+  new ones live as long as the organization allows. A system on a personal
+  key needs a new key before then, or an inbox app.
 - **`starter` is a variable the engine keeps.** From the engine release
   with person fields, a start, message, signal or task completion that sends
   a variable named `starter` is refused; `StarterVariable` names it.
@@ -24,6 +28,17 @@ while the major version is 0 the API may still move.
 ### Added
 
 - **Share a whole unit with another organization.** `ShareUnit`, `ListUnitShares`, `AcceptUnitShare` and `EndUnitShare` (with a dry run). Once accepted, everybody in the unit and the units inside it is shared, and the share follows who joins and leaves. `PersonShare.Unit` names the unit a person is shared through. Needs the engine release with unit shares.
+- **Inbox apps.** `WithInboxAppKey` and `Client.ActingAs` let one
+  organization key work many people's inboxes, naming the person on each call
+  (`Metis-Act-As`). Administrators manage them with `CreateInboxApp`,
+  `ListInboxApps`, `RotateInboxApp` and `RevokeInboxApp`.
+- **Short-lived personal keys.** `PersonAPIKey.ExpiresAt`,
+  `CreatePersonAPIKeyFor` for a key of a chosen length, and
+  `GetPersonalKeyPolicy` / `SetPersonalKeyPolicy` for an organization's rule.
+- **Forwarding a task** to several people and units: `ForwardTask`, and
+  `HeldWorkForward` (with `HeldWork.People` and `HeldWork.Units`) when
+  deactivating somebody. `HeldTask.OfferedOnly` marks a task offered to that
+  person alone, which deactivating now moves too.
 
 - **A People import reads one person listed once per position.** From the
   engine release that merges them, rows with the same external ID, or the same

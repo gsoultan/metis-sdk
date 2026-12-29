@@ -229,6 +229,10 @@ type PersonAPIKey struct {
 	CreatedAt  time.Time  `json:"created_at"`
 	LastUsedAt *time.Time `json:"last_used_at,omitempty"`
 	RevokedAt  *time.Time `json:"revoked_at,omitempty"`
+	// ExpiresAt is when the key stops working, as it stands now: the
+	// organization shortening how long keys live can bring it forward. Nil
+	// from an engine older than the one where personal keys end.
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 }
 
 // Revoked reports whether the key no longer works.
@@ -252,15 +256,35 @@ func (c *Client) ListPersonAPIKeys(ctx context.Context) ([]PersonAPIKey, error) 
 //
 // name says which system the key is for, so the person can tell their keys
 // apart and revoke the right one.
+//
+// From the engine release where personal keys end, the key lives as long as
+// the organization allows (30 days unless it chose 7 or 14); use
+// [Client.CreatePersonAPIKeyFor] for a shorter life. An organization that
+// turned personal keys off answers 403 ([IsUnauthorized]).
 func (c *Client) CreatePersonAPIKey(ctx context.Context, name string) (*PersonAPIKey, string, error) {
+	return c.CreatePersonAPIKeyFor(ctx, name, 0)
+}
+
+// CreatePersonAPIKeyFor is [Client.CreatePersonAPIKey] for a key that lives
+// days days; 0 for as long as the organization allows. More than it allows
+// is refused with 400 ([IsInvalid]). An engine older than the one where
+// personal keys end ignores days and makes a key that does not end.
+func (c *Client) CreatePersonAPIKeyFor(ctx context.Context, name string, days int) (*PersonAPIKey, string, error) {
 	if strings.TrimSpace(name) == "" {
 		return nil, "", errors.New("metis: CreatePersonAPIKey needs a name — say which system the key is for")
+	}
+	if days < 0 {
+		return nil, "", errors.New("metis: CreatePersonAPIKeyFor needs days of 0 or more")
+	}
+	body := map[string]any{"name": name}
+	if days > 0 {
+		body["days"] = days
 	}
 	var out struct {
 		Key   *PersonAPIKey `json:"key"`
 		Token string        `json:"token"`
 	}
-	if err := c.do(ctx, http.MethodPost, "/api/v1/people/keys", map[string]string{"name": name}, &out); err != nil {
+	if err := c.do(ctx, http.MethodPost, "/api/v1/people/keys", body, &out); err != nil {
 		return nil, "", err
 	}
 	if out.Key == nil || out.Token == "" {
