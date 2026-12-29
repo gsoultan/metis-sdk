@@ -22,6 +22,10 @@ const (
 	// a task whose step names no rule is released. It needs an engine with
 	// POST /api/v1/tasks/{id}/offer-again.
 	HeldWorkOfferAgain = "offer_again"
+	// HeldWorkForward offers each task to the people and units named in
+	// People and Units, as [Client.ForwardTask] does, and to nobody else.
+	// It needs an engine with POST /api/v1/tasks/{id}/forward.
+	HeldWorkForward = "forward"
 )
 
 // HeldWork says what deactivating a person does with the tasks they hold.
@@ -30,6 +34,10 @@ type HeldWork struct {
 	Do string `json:"do,omitempty"`
 	// To is the account the tasks go to, for HeldWorkHandOver.
 	To string `json:"to,omitempty"`
+	// People and Units are who the tasks are offered to, for
+	// HeldWorkForward: usernames, and unit (group) names.
+	People []string `json:"people,omitempty"`
+	Units  []string `json:"units,omitempty"`
 	// Reason is kept on each moved task's history. Required to move them.
 	Reason string `json:"reason,omitempty"`
 }
@@ -40,6 +48,11 @@ type HeldTask struct {
 	Name       string    `json:"name"`
 	InstanceID string    `json:"instance_id,omitempty"`
 	Since      time.Time `json:"since,omitzero"`
+	// OfferedOnly is set for a task nobody holds that is offered to this
+	// person alone, so nobody else could take it once they are deactivated.
+	// Deactivating moves it too: HeldWorkHandOver and HeldWorkForward as
+	// for a held task, anything else offers it again.
+	OfferedOnly bool `json:"offered_only,omitempty"`
 }
 
 // KeptTask is a held task that stayed with a deactivated person: every one

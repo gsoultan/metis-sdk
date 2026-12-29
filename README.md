@@ -700,7 +700,38 @@ tasks, err := payroll.Inbox(ctx)
 ```
 
 A key works tasks and nothing more: making, listing and revoking keys
-(`ListPersonAPIKeys`, `RevokePersonAPIKey`) take the person's sign-in.
+(`ListPersonAPIKeys`, `RevokePersonAPIKey`) take the person's sign-in. From the
+engine release where personal keys end, a key lives 30 days at most (7 or 14
+if the organization chose so; `CreatePersonAPIKeyFor` makes a shorter one), and
+an organization can turn them off (`SetPersonalKeyPolicy`).
+
+**An inbox app** is one key for a whole organization's people, for a portal or
+chat bot that shows people their tasks. An administrator makes it, limited to
+units or open to everyone, and each call names the person it acts for:
+
+```go
+app, key, err := admin.CreateInboxApp(ctx, metis.InboxAppDraft{
+	Name: "HR portal", Units: []string{"Finance"}, IncludeInside: true,
+	CanClaim: true, CanComplete: true,
+})
+// in the portal, with the key it stored:
+portal := metis.NewClient(baseURL, metis.WithInboxAppKey(key))
+ada := portal.ActingAs("ada@example.com")   // person id, username or email
+tasks, err := ada.Inbox(ctx)
+err = ada.CompleteTask(ctx, taskID, metis.Variables{"approved": true})
+```
+
+Metis checks the named person as if they had signed in, refuses somebody
+deactivated or outside the app's units, and records each step as theirs,
+"through inbox app HR portal".
+
+**Forwarding a task** offers it to several people and units at once, with a
+reason (an administrator's call; `HeldWorkForward` does the same for the
+work of somebody being deactivated):
+
+```go
+err := client.ForwardTask(ctx, taskID, []string{"sari", "tono"}, []string{"Finance"}, "Budi has left")
+```
 
 **Task links** are mailed to a person so they can do one task without signing
 in. A page of your own that the link opens reads and completes it with the
