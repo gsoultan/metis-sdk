@@ -33,6 +33,9 @@ type Client struct {
 	// person is set when the token is a person's (from LoginPerson or
 	// WithPersonToken): the task calls then go to the People routes.
 	person bool
+	// actAs names the person an inbox app's key acts for, sent on every
+	// request. Set by ActingAs.
+	actAs string
 }
 
 // Option configures a Client.
@@ -72,6 +75,42 @@ func WithPersonToken(key string) Option {
 	return func(c *Client) { c.token = key; c.person = true }
 }
 
+// WithInboxAppKey supplies an inbox app's key (`mib_…`), which an
+// organization's administrator makes with [Client.CreateInboxApp]. One key
+// acts for many people, one at a time: the client it makes reaches nothing
+// until [Client.ActingAs] names who each call is for.
+//
+//	app := metis.NewClient(baseURL, metis.WithInboxAppKey(os.Getenv("METIS_INBOX_APP_KEY")))
+//	tasks, err := app.ActingAs("ada@example.com").Inbox(ctx)
+func WithInboxAppKey(key string) Option {
+	return func(c *Client) { c.token = key; c.person = true }
+}
+
+// ActingAs returns a client that acts for the named person with this
+// client's inbox app key: their person id, username or email. It sends the
+// name in the Metis-Act-As header on every request, and the server signs the
+// request in as that person, so the inbox, claim, release and complete calls
+// work their tasks with their rights and no more. The returned client shares
+// this one's connection; this client is left as it was.
+//
+// The server refuses with 403 ([IsUnauthorized]) a name that matches nobody
+// in the organization, two people (use the person id), somebody deactivated,
+// or somebody outside the units the app was limited to. It needs an engine
+// with inbox apps.
+func (c *Client) ActingAs(who string) *Client {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return &Client{
+		baseURL: c.baseURL,
+		http:    c.http,
+		retry:   c.retry,
+		token:   c.token,
+		orgID:   c.orgID,
+		person:  true,
+		actAs:   who,
+	}
+}
+
 // signedInAsPerson says whether the client's token is a person's.
 func (c *Client) signedInAsPerson() bool {
 	c.mu.RLock()
@@ -107,6 +146,9 @@ func NewClient(baseURL string, opts ...Option) *Client {
 	}
 	return c
 }
+
+// actAsHeader names the person an inbox app's request acts for.
+const actAsHeader = "Metis-Act-As"
 
 // apiPrefix is where the whole API lives, on the engine and on metis-server.
 const apiPrefix = "/api/v1"
@@ -281,6 +323,9 @@ func (c *Client) send(ctx context.Context, method, path string, encoded []byte, 
 	}
 	if c.orgID != "" {
 		req.Header.Set("X-Organization-ID", c.orgID)
+	}
+	if c.actAs != "" {
+		req.Header.Set(actAsHeader, c.actAs)
 	}
 	c.mu.RUnlock()
 
