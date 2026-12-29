@@ -797,6 +797,13 @@ Their name and active flag stay as their home organization has them;
 `done.Notes` say where a row differed. A scheduled sync never links on a hint:
 `SourceSync.Confirm` counts the rows waiting for an answer.
 
+On `ListOrganizationPeople`, a linked person's `Link` says what your
+organization recorded for them and who linked them, when and how;
+`client.UnlinkSharedPerson(ctx, orgID, personID)` forgets it, so the next
+import asks again. For your own people, `Elsewhere` lists their positions in
+each organization you share them with, with that organization's ID and email
+for them.
+
 **Sharing a whole unit with another organization.** `ShareUnit` shares a unit
 and every unit inside it in one step. Once the other organization accepts with
 `AcceptUnitShare`, everybody in it is shared; who joins later is shared too, and
