@@ -38,6 +38,28 @@ type OrganizationGroup struct {
 	FormerNames []string `json:"former_names,omitempty"`
 }
 
+// SharedLink is what an organization recorded to find somebody another
+// organization shares with it: its own ID and email for them, and who
+// linked them, when and through which import ("import (csv)", "sync from HR
+// database"). LinkedAt is nil until an import recorded either.
+type SharedLink struct {
+	ExternalID string     `json:"external_id,omitempty"`
+	Email      string     `json:"email,omitempty"`
+	LinkedAt   *time.Time `json:"linked_at,omitempty"`
+	LinkedBy   string     `json:"linked_by,omitempty"`
+	LinkedVia  string     `json:"linked_via,omitempty"`
+}
+
+// PositionsElsewhere is a person's place in an organization their home
+// shares them with: that organization's ID and email for them and their
+// positions there. Whom those positions report to is left out.
+type PositionsElsewhere struct {
+	Organization OrganizationRef  `json:"organization"`
+	ExternalID   string           `json:"external_id,omitempty"`
+	Email        string           `json:"email,omitempty"`
+	Positions    []PersonPosition `json:"positions"`
+}
+
 // GroupChange is a change to a group's name, where it sits or what kind it
 // is. A nil field is left as it is; set at most one of ParentID and ToTop to
 // move it.
@@ -150,13 +172,21 @@ type OrganizationPerson struct {
 	Projects []Project `json:"projects"`
 	// Fields are the person's values for the organization's person fields,
 	// keyed by the field's key, such as "grade". Values of a field the
-	// caller may not read are left out, and a person another organization
-	// shares has none.
+	// caller may not read are left out. For a person another organization
+	// shares they are the values this organization keeps for them, never
+	// their home's.
 	Fields map[string]string `json:"fields,omitempty"`
 	// FormerNames are the usernames the person had before an import or a
 	// sync renamed them. A process naming one still reaches them, until it is
 	// forgotten with [Client.ForgetPersonFormerName].
 	FormerNames []string `json:"former_names,omitempty"`
+	// Link is, for a person another organization shares, what this
+	// organization recorded to find them. Nil for its own people.
+	Link *SharedLink `json:"link,omitempty"`
+	// Elsewhere are, for the organization's own people, their places in the
+	// organizations it shares them with, read only. Only their home sees
+	// them.
+	Elsewhere []PositionsElsewhere `json:"elsewhere,omitempty"`
 }
 
 // DuplicatePeople is a set of an organization's person records that are
@@ -338,6 +368,17 @@ func (c *Client) DeleteOrganizationPerson(ctx context.Context, organizationID, p
 		return errors.New("metis: DeleteOrganizationPerson needs an organization ID and a person ID")
 	}
 	return c.do(ctx, http.MethodDelete, organizationPath(organizationID, "/people/"+url.PathEscape(personID)), nil, nil)
+}
+
+// UnlinkSharedPerson forgets the organization's own ID and email for
+// somebody another organization shares with it, and who linked them, so its
+// next import asks again whether a row is them. They stay on its projects,
+// in its groups and with its field values. An administrator's to do.
+func (c *Client) UnlinkSharedPerson(ctx context.Context, organizationID, personID string) error {
+	if organizationID == "" || personID == "" {
+		return errors.New("metis: UnlinkSharedPerson needs an organization ID and a person ID")
+	}
+	return c.do(ctx, http.MethodDelete, organizationPath(organizationID, "/people/"+url.PathEscape(personID)+"/link"), nil, nil)
 }
 
 // PeopleMerge names records that are one person: Keep stays, and the records

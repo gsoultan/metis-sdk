@@ -1,6 +1,7 @@
 package metis
 
 import (
+	"encoding/json"
 	"net/http"
 	"testing"
 )
@@ -159,5 +160,33 @@ func TestMergeOrganizationPeople(t *testing.T) {
 	}
 	if _, err := client.MergeOrganizationPeople(t.Context(), "org-1", PeopleMerge{Keep: "p-1"}, false); err == nil {
 		t.Error("nothing to merge was accepted")
+	}
+}
+
+// A shared person's link reads, and unlinking goes to the person's link.
+func TestASharedPersonsLinkAndUnlinking(t *testing.T) {
+	f, client := newFakeServer(t)
+	f.respond("DELETE /api/v1/organizations/org-1/people/p-1/link", 200, `{}`)
+	if err := client.UnlinkSharedPerson(t.Context(), "org-1", "p-1"); err != nil {
+		t.Fatal(err)
+	}
+	if f.last().Method != http.MethodDelete || f.last().Path != "/api/v1/organizations/org-1/people/p-1/link" {
+		t.Errorf("sent %s %s", f.last().Method, f.last().Path)
+	}
+	if err := client.UnlinkSharedPerson(t.Context(), "", "p-1"); err == nil {
+		t.Error("no organization was accepted")
+	}
+
+	var person OrganizationPerson
+	if err := json.Unmarshal([]byte(`{"id":"p-1","username":"budi","active":true,
+		"link":{"external_id":"GX-0204","email":"budi@globex.test","linked_at":"2026-12-27T10:00:00Z","linked_by":"admin","linked_via":"import (csv)"},
+		"elsewhere":[{"organization":{"id":"o-2","name":"Initech"},"external_id":"IN-3310","positions":[{"group_id":"g-1","group_name":"Board","head":false,"main":true,"held":true}]}]}`), &person); err != nil {
+		t.Fatal(err)
+	}
+	if person.Link == nil || person.Link.ExternalID != "GX-0204" || person.Link.LinkedAt == nil || person.Link.LinkedVia != "import (csv)" {
+		t.Errorf("link = %+v", person.Link)
+	}
+	if len(person.Elsewhere) != 1 || person.Elsewhere[0].Organization.Name != "Initech" || person.Elsewhere[0].Positions[0].GroupName != "Board" {
+		t.Errorf("elsewhere = %+v", person.Elsewhere)
 	}
 }
