@@ -27,6 +27,7 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **Share a whole unit with another organization.** `ShareUnit`, `ListUnitShares`, `AcceptUnitShare` and `EndUnitShare` (with a dry run). Once accepted, everybody in the unit and the units inside it is shared, and the share follows who joins and leaves. `PersonShare.Unit` names the unit a person is shared through. Needs the engine release with unit shares.
 - **Inbox apps.** `WithInboxAppKey` and `Client.ActingAs` let one
   organization key work many people's inboxes, naming the person on each call
   (`Metis-Act-As`). Administrators manage them with `CreateInboxApp`,
