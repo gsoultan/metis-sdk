@@ -113,6 +113,41 @@ type PersonProject struct {
 	Home bool `json:"home,omitempty"`
 	// Open counts the tasks they hold there or are offered.
 	Open int `json:"open"`
+	// Email is where that organization's mail to them goes: the address it
+	// recorded for them when it is one that shares them, else their own.
+	// Empty from engines before the release that adds it.
+	Email string `json:"email,omitempty"`
+}
+
+// TaskReason is why a task is in the signed-in person's inbox.
+type TaskReason struct {
+	// ByName says the task names them: it is theirs, or offered to them by
+	// name.
+	ByName bool `json:"by_name,omitempty"`
+	// Positions are their positions in the units the task is offered to,
+	// in the task's own organization.
+	Positions []TaskPosition `json:"positions,omitempty"`
+}
+
+// TaskPosition is a position the person holds in a unit: "Board of
+// Commissioners, head, Chair".
+type TaskPosition struct {
+	GroupID   string `json:"group_id"`
+	GroupName string `json:"group_name"`
+	// Kind is the unit's label: Division, Committee, Board.
+	Kind  string `json:"kind,omitempty"`
+	Head  bool   `json:"head,omitempty"`
+	Title string `json:"title,omitempty"`
+}
+
+// PersonInbox is a page of the signed-in person's work in one project, with
+// why each task is theirs.
+type PersonInbox struct {
+	Tasks []UserTask
+	// Because is why each task is theirs, by task ID. Empty from engines
+	// before the release that adds it.
+	Because map[string]TaskReason
+	Page    *PageInfo
 }
 
 // ListPersonProjects returns every project that gives the signed-in person
@@ -157,6 +192,37 @@ func (c *Client) ListPersonProjectTasks(ctx context.Context, projectID string, p
 	}
 	info := &PageInfo{Total: out.Total, Page: out.Page, PageSize: out.PageSize, HasMore: out.HasMore}
 	return out.Tasks, info, nil
+}
+
+// ListPersonInbox is [Client.ListPersonProjectTasks] with why each task is
+// theirs: it names them, or it was offered to a unit they hold a position in.
+func (c *Client) ListPersonInbox(ctx context.Context, projectID string, page PageOptions) (*PersonInbox, error) {
+	path := "/api/v1/people/tasks"
+	query := page.query()
+	if projectID != "" {
+		if query == nil {
+			query = url.Values{}
+		}
+		query.Set("project_id", projectID)
+	}
+	if len(query) > 0 {
+		path += "?" + query.Encode()
+	}
+	var out struct {
+		Tasks    []UserTask            `json:"tasks"`
+		Because  map[string]TaskReason `json:"because"`
+		Total    int64                 `json:"total"`
+		Page     int                   `json:"page"`
+		PageSize int                   `json:"page_size"`
+		HasMore  bool                  `json:"has_more"`
+	}
+	if err := c.do(ctx, http.MethodGet, path, nil, &out); err != nil {
+		return nil, err
+	}
+	return &PersonInbox{
+		Tasks: out.Tasks, Because: out.Because,
+		Page: &PageInfo{Total: out.Total, Page: out.Page, PageSize: out.PageSize, HasMore: out.HasMore},
+	}, nil
 }
 
 // GetPersonTask returns one of the signed-in person's tasks. A task that is
