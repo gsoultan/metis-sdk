@@ -140,6 +140,9 @@ type OperationPage struct {
 	// Next goes back as [ListOperationsOptions.Before] to read the page after
 	// this one. Empty on the last page.
 	Next string `json:"next,omitempty"`
+	// ArchivedBefore, when set, is where the live log begins: entries from
+	// before it were archived, and are read with [Client.ListAuditArchive].
+	ArchivedBefore *time.Time `json:"archived_before,omitempty"`
 }
 
 // ListOperations reads a page of the organization's audit log: who did what,
