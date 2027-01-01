@@ -27,6 +27,11 @@ while the major version is 0 the API may still move.
 
 ### Added
 
+- **Why each task is the person's, and where each organization writes.**
+  `ListPersonInbox` lists a project's tasks with `Because`, by task ID:
+  `ByName`, or the `Positions` (unit, kind, head, title) the task came through.
+  `PersonProject.Email` is where that project's organization writes to them.
+  Needs gsoultan/metis#356.
 - **An organization's retention periods.** `SetOrganizationRetention`,
   `OrganizationRetention` and `OrganizationRetentionHistory` set and read how
   long the organization keeps each `RetentionKind` of its data, with a reason;

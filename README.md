@@ -689,6 +689,19 @@ err = person.UnclaimTask(ctx, taskID)                       // give it back
 (`ListPersonTasks`, `ClaimPersonTask`, `CompletePersonTask`, `GetPersonTask` and
 `ReleasePersonTask` still work, and are deprecated.)
 
+Somebody shared with other organizations still signs in once. `ListPersonProjects`
+lists every project that gives them work, each with its organization and the
+`Email` that organization writes to them at, and `ListPersonInbox` lists one
+project's tasks with `Because`: whether a task names them, or the positions
+(unit, kind, head, title) it came through.
+
+```go
+page, err := person.ListPersonInbox(ctx, projectID, metis.PageOptions{})
+for _, task := range page.Tasks {
+	why := page.Because[task.ID] // why.ByName, why.Positions
+}
+```
+
 **A person's own system** works their tasks with one of their API keys. They make
 it once, signed in, and the token is shown that one time:
 

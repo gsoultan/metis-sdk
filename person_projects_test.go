@@ -48,3 +48,37 @@ func TestPersonInboxGathersEveryProject(t *testing.T) {
 		t.Errorf("query = %v", q)
 	}
 }
+
+// A person's inbox says why each task is theirs, and where each organization
+// writes to them.
+func TestPersonInboxSaysWhyAndWhere(t *testing.T) {
+	f, client := newFakeServer(t)
+	WithPersonToken("key")(client)
+	f.respond("GET /api/v1/people/projects", 200, `{"projects":[
+		{"id":"board","name":"Board","organization":{"id":"globex","name":"Globex"},"open":1,"email":"budi@globex.test"}]}`)
+	f.respond("GET /api/v1/people/tasks", 200, `{"tasks":[{"id":"t-board","status":"unclaimed","created_at":"2026-12-01T00:00:00Z"}],
+		"because":{"t-board":{"positions":[{"group_id":"g1","group_name":"Board of Commissioners","kind":"Board","head":true,"title":"Chair"}]}},
+		"total":1,"page":1,"page_size":50}`)
+
+	projects, err := client.ListPersonProjects(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if projects[0].Email != "budi@globex.test" {
+		t.Fatalf("email = %q", projects[0].Email)
+	}
+	inbox, err := client.ListPersonInbox(t.Context(), "board", PageOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if q := f.last().Query; q.Get("project_id") != "board" {
+		t.Errorf("query = %v", q)
+	}
+	why := inbox.Because["t-board"]
+	if len(inbox.Tasks) != 1 || inbox.Page.Total != 1 || why.ByName || len(why.Positions) != 1 {
+		t.Fatalf("inbox = %+v", inbox)
+	}
+	if p := why.Positions[0]; p.Kind != "Board" || !p.Head || p.Title != "Chair" || p.GroupName != "Board of Commissioners" {
+		t.Fatalf("position = %+v", p)
+	}
+}
